@@ -7,6 +7,43 @@
   const INITIAL_LEVEL = 128;
   const CANVAS_WIDTH = 600;
   const CANVAS_HEIGHT = 450;
+  const STORAGE_KEY_MODEL = "iro_guessr_color_model";
+
+  const COLOR_MODELS = {
+    rgb: {
+      label: "RGB",
+      hint: "RGB（光の三原色: 赤・緑・青）で推測します。",
+      channels: [
+        { label: "R", aria: "R (赤) レバー", unitCls: "ch-r", tagCls: "tag-r" },
+        { label: "G", aria: "G (緑) レバー", unitCls: "ch-g", tagCls: "tag-g" },
+        { label: "B", aria: "B (青) レバー", unitCls: "ch-b", tagCls: "tag-b" },
+      ],
+      toRgb([r, g, b]) {
+        return { r, g, b };
+      },
+      fromRgb({ r, g, b }) {
+        return [r, g, b];
+      },
+    },
+    cym: {
+      label: "CYM",
+      hint: "CYM（色の三原色: シアン・イエロー・マゼンタ）で推測します。",
+      channels: [
+        { label: "C", aria: "C (シアン) レバー", unitCls: "ch-c", tagCls: "tag-c" },
+        { label: "Y", aria: "Y (イエロー) レバー", unitCls: "ch-y", tagCls: "tag-y" },
+        { label: "M", aria: "M (マゼンタ) レバー", unitCls: "ch-m", tagCls: "tag-m" },
+      ],
+      toRgb([c, y, m]) {
+        return { r: 255 - c, g: 255 - m, b: 255 - y };
+      },
+      fromRgb({ r, g, b }) {
+        return [255 - r, 255 - b, 255 - g];
+      },
+    },
+  };
+
+  const ALL_UNIT_CLASSES = ["ch-r", "ch-g", "ch-b", "ch-c", "ch-y", "ch-m"];
+  const ALL_TAG_CLASSES = ["tag-r", "tag-g", "tag-b", "tag-c", "tag-y", "tag-m"];
 
   const { FLAGS, loadFlagSvgImage, findValidPin } = window.FlagColorGame;
 
@@ -14,6 +51,19 @@
   const screenTitle = document.getElementById("screen-title");
   const screenPlay = document.getElementById("screen-play");
   const screenFinal = document.getElementById("screen-final");
+
+  // Title & Settings
+  const btnSettings = document.getElementById("btn-settings");
+  const btnSettingsClose = document.getElementById("btn-settings-close");
+  const settingsPanel = document.getElementById("settings-panel");
+  const colorModelButtons = Array.from(
+    document.querySelectorAll("[data-color-model]")
+  );
+  const titleModelBadge = document.getElementById("title-model-badge");
+  const titleDescModel = document.getElementById("title-desc-model");
+  const hardDescModel = document.getElementById("hard-desc-model");
+  const rulesModelText = document.getElementById("rules-model-text");
+  const settingsModelHint = document.getElementById("settings-model-hint");
 
   // Header HUD
   const hudRound = document.getElementById("hud-round");
@@ -35,6 +85,7 @@
 
   // Controls & Preview
   const panelControls = document.getElementById("panel-controls");
+  const faderUnits = Array.from(document.querySelectorAll(".fader-unit"));
   const faderTracks = Array.from(document.querySelectorAll(".fader-track"));
   const previewSwatch = document.getElementById("preview-swatch");
   const previewHiddenMask = document.getElementById("preview-hidden-mask");
@@ -46,9 +97,16 @@
   const badgeTimeup = document.getElementById("badge-timeup");
   const swatchTarget = document.getElementById("swatch-target");
   const swatchGuess = document.getElementById("swatch-guess");
-  const diffR = document.getElementById("diff-r");
-  const diffG = document.getElementById("diff-g");
-  const diffB = document.getElementById("diff-b");
+  const resultTags = [
+    document.getElementById("tag-ch-0"),
+    document.getElementById("tag-ch-1"),
+    document.getElementById("tag-ch-2"),
+  ];
+  const resultDiffs = [
+    document.getElementById("diff-0"),
+    document.getElementById("diff-1"),
+    document.getElementById("diff-2"),
+  ];
   const diffTotal = document.getElementById("diff-total");
   const btnNext = document.getElementById("btn-next");
 
@@ -60,15 +118,33 @@
   const btnRetry = document.getElementById("btn-retry");
   const btnHome = document.getElementById("btn-home");
 
+  function loadStoredColorModel() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_MODEL);
+      return saved === "cym" ? "cym" : "rgb";
+    } catch (_err) {
+      return "rgb";
+    }
+  }
+
+  function saveColorModel(modelKey) {
+    try {
+      localStorage.setItem(STORAGE_KEY_MODEL, modelKey);
+    } catch (_err) {
+      // Ignore storage errors in restricted contexts
+    }
+  }
+
   const state = {
     mode: "normal", // "normal" | "hard"
+    colorModel: loadStoredColorModel(), // "rgb" | "cym"
     phase: "title", // "title" | "loading" | "guessing" | "round_result" | "final"
     shuffledPool: [],
     deck: [],
     nextFallbackIndex: TOTAL_ROUNDS,
     roundIndex: 0,
     roundLoadToken: 0,
-    guess: { r: INITIAL_LEVEL, g: INITIAL_LEVEL, b: INITIAL_LEVEL },
+    guessChannels: [INITIAL_LEVEL, INITIAL_LEVEL, INITIAL_LEVEL],
     target: { r: 0, g: 0, b: 0 },
     totalScore: 0,
     history: [],
@@ -76,6 +152,49 @@
     roundDeadline: 0,
     activeDrag: null,
   };
+
+  function getActiveModel() {
+    return COLOR_MODELS[state.colorModel] || COLOR_MODELS.rgb;
+  }
+
+  function applyColorModelUI() {
+    const model = getActiveModel();
+
+    colorModelButtons.forEach((btn) => {
+      const isSelected = btn.dataset.colorModel === state.colorModel;
+      btn.classList.toggle("active", isSelected);
+      btn.setAttribute("aria-pressed", String(isSelected));
+    });
+
+    titleModelBadge.textContent = model.label;
+    titleDescModel.textContent = model.label;
+    hardDescModel.textContent = model.label;
+    rulesModelText.textContent = `カラーモデル: ${model.label}`;
+    settingsModelHint.textContent = model.hint;
+
+    faderUnits.forEach((unit, idx) => {
+      const ch = model.channels[idx];
+      unit.classList.remove(...ALL_UNIT_CLASSES);
+      unit.classList.add(ch.unitCls);
+      const labelEl = unit.querySelector(".fader-channel");
+      if (labelEl) labelEl.textContent = ch.label;
+      const track = unit.querySelector(".fader-track");
+      if (track) track.setAttribute("aria-label", ch.aria);
+    });
+
+    resultTags.forEach((tagEl, idx) => {
+      const ch = model.channels[idx];
+      if (!tagEl) return;
+      tagEl.classList.remove(...ALL_TAG_CLASSES);
+      tagEl.classList.add(ch.tagCls);
+      tagEl.textContent = ch.label;
+    });
+  }
+
+  function setSettingsOpen(open) {
+    settingsPanel.classList.toggle("hidden", !open);
+    btnSettings.setAttribute("aria-expanded", String(open));
+  }
 
   function showScreen(screen) {
     screenTitle.classList.add("hidden");
@@ -140,10 +259,10 @@
     return pin;
   }
 
-  function updateFaderVisual(channel) {
-    const val = state.guess[channel];
+  function updateFaderVisual(slot) {
+    const val = state.guessChannels[slot];
     const pct = (val / 255) * 100;
-    const track = faderTracks.find((el) => el.dataset.channel === channel);
+    const track = faderTracks[slot];
     if (!track) return;
 
     const fill = track.querySelector(".fader-fill");
@@ -155,7 +274,8 @@
 
   function updatePreview() {
     if (state.mode === "normal") {
-      previewSwatch.style.backgroundColor = rgbString(state.guess);
+      const guessRgb = getActiveModel().toRgb(state.guessChannels);
+      previewSwatch.style.backgroundColor = rgbString(guessRgb);
       previewSwatch.classList.remove("hidden");
       previewHiddenMask.classList.add("hidden");
     } else {
@@ -164,18 +284,18 @@
     }
   }
 
-  function setChannelValue(channel, value) {
+  function setChannelValue(slot, value) {
     const clamped = Math.min(255, Math.max(0, Math.round(value)));
-    state.guess[channel] = clamped;
-    updateFaderVisual(channel);
+    state.guessChannels[slot] = clamped;
+    updateFaderVisual(slot);
     updatePreview();
   }
 
   function resetFaders() {
-    state.guess = { r: INITIAL_LEVEL, g: INITIAL_LEVEL, b: INITIAL_LEVEL };
-    updateFaderVisual("r");
-    updateFaderVisual("g");
-    updateFaderVisual("b");
+    state.guessChannels = [INITIAL_LEVEL, INITIAL_LEVEL, INITIAL_LEVEL];
+    updateFaderVisual(0);
+    updateFaderVisual(1);
+    updateFaderVisual(2);
     updatePreview();
   }
 
@@ -231,12 +351,13 @@
 
   async function startRound() {
     const loadToken = ++state.roundLoadToken;
+    const model = getActiveModel();
     state.phase = "loading";
     state.activeDrag = null;
     stopTimer();
 
     hudRound.textContent = `Round ${state.roundIndex + 1} / ${TOTAL_ROUNDS}`;
-    hudMode.textContent = state.mode === "normal" ? "ノーマル" : "ハード";
+    hudMode.textContent = `${state.mode === "normal" ? "ノーマル" : "ハード"} · ${model.label}`;
     hudScore.textContent = `${state.totalScore.toLocaleString()} pts`;
 
     panelResult.classList.add("hidden");
@@ -272,8 +393,7 @@
         stageLoading.classList.add("hidden");
         pinMarker.classList.remove("hidden");
         btnSubmit.disabled = false;
-        stageStatus.textContent =
-          "ピンの先端が指す元の色をRGBレバーで推測してください";
+        stageStatus.textContent = `ピンの先端が指す元の色を${model.label}レバーで推測してください`;
 
         startTimer();
         prefetchNextRound();
@@ -294,13 +414,15 @@
     }
   }
 
-  function calculateScore(target, guess) {
-    const dr = Math.abs(target.r - guess.r);
-    const dg = Math.abs(target.g - guess.g);
-    const db = Math.abs(target.b - guess.b);
-    const delta = dr + dg + db;
+  function calculateScore(targetChannels, guessChannels) {
+    const diffs = [
+      Math.abs(targetChannels[0] - guessChannels[0]),
+      Math.abs(targetChannels[1] - guessChannels[1]),
+      Math.abs(targetChannels[2] - guessChannels[2]),
+    ];
+    const delta = diffs[0] + diffs[1] + diffs[2];
     const score = Math.round(5000 * Math.max(0, 1 - delta / 350));
-    return { dr, dg, db, delta, score };
+    return { diffs, delta, score };
   }
 
   function finalizeRound(timedOut) {
@@ -309,12 +431,15 @@
     state.activeDrag = null;
     stopTimer();
 
+    const model = getActiveModel();
     const currentFlag = state.deck[state.roundIndex];
-    const guessSnapshot = { ...state.guess };
+    const guessChannelsSnapshot = state.guessChannels.slice();
+    const guessRgb = model.toRgb(guessChannelsSnapshot);
     const targetSnapshot = { ...state.target };
-    const { dr, dg, db, delta, score } = calculateScore(
-      targetSnapshot,
-      guessSnapshot
+    const targetChannels = model.fromRgb(targetSnapshot);
+    const { diffs, delta, score } = calculateScore(
+      targetChannels,
+      guessChannelsSnapshot
     );
 
     state.totalScore += score;
@@ -322,7 +447,7 @@
       round: state.roundIndex + 1,
       flagName: currentFlag.name,
       target: targetSnapshot,
-      guess: guessSnapshot,
+      guess: guessRgb,
       delta,
       score,
       timedOut,
@@ -345,11 +470,11 @@
     badgeTimeup.classList.toggle("hidden", !timedOut);
 
     swatchTarget.style.backgroundColor = rgbString(targetSnapshot);
-    swatchGuess.style.backgroundColor = rgbString(guessSnapshot);
+    swatchGuess.style.backgroundColor = rgbString(guessRgb);
 
-    diffR.textContent = `${targetSnapshot.r} - ${guessSnapshot.r} (差 ${dr})`;
-    diffG.textContent = `${targetSnapshot.g} - ${guessSnapshot.g} (差 ${dg})`;
-    diffB.textContent = `${targetSnapshot.b} - ${guessSnapshot.b} (差 ${db})`;
+    for (let i = 0; i < 3; i++) {
+      resultDiffs[i].textContent = `${targetChannels[i]} - ${guessChannelsSnapshot[i]} (差 ${diffs[i]})`;
+    }
     diffTotal.textContent = String(delta);
 
     btnNext.textContent =
@@ -361,8 +486,10 @@
     stopTimer();
     showScreen(screenFinal);
 
-    finalModeBadge.textContent =
-      state.mode === "normal" ? "ノーマルモード" : "ハードモード";
+    const model = getActiveModel();
+    finalModeBadge.textContent = `${
+      state.mode === "normal" ? "ノーマルモード" : "ハードモード"
+    } · ${model.label}`;
     finalTotalScore.textContent = state.totalScore.toLocaleString();
     const totalPct = Math.min(100, (state.totalScore / 25000) * 100);
     finalBarFill.style.width = `${totalPct}%`;
@@ -419,8 +546,10 @@
   }
 
   function startGame(mode) {
+    setSettingsOpen(false);
     state.mode = mode;
     screenPlay.classList.toggle("mode-hard", state.mode === "hard");
+    applyColorModelUI();
     buildDeck();
     state.roundIndex = 0;
     state.totalScore = 0;
@@ -428,6 +557,42 @@
     showScreen(screenPlay);
     startRound();
   }
+
+  // Settings events
+  btnSettings.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const isHidden = settingsPanel.classList.contains("hidden");
+    setSettingsOpen(isHidden);
+  });
+
+  btnSettingsClose.addEventListener("click", () => {
+    setSettingsOpen(false);
+  });
+
+  colorModelButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const nextModel = btn.dataset.colorModel === "cym" ? "cym" : "rgb";
+      state.colorModel = nextModel;
+      saveColorModel(nextModel);
+      applyColorModelUI();
+    });
+  });
+
+  document.addEventListener("click", (e) => {
+    if (
+      !settingsPanel.classList.contains("hidden") &&
+      !settingsPanel.contains(e.target) &&
+      !btnSettings.contains(e.target)
+    ) {
+      setSettingsOpen(false);
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !settingsPanel.classList.contains("hidden")) {
+      setSettingsOpen(false);
+    }
+  });
 
   // Fader pointer & keyboard interaction
   function valueFromPointer(track, clientY) {
@@ -438,14 +603,14 @@
   }
 
   faderTracks.forEach((track) => {
-    const channel = track.dataset.channel;
+    const slot = Number(track.dataset.slot);
 
     track.addEventListener("pointerdown", (e) => {
       if (state.phase !== "guessing") return;
       e.preventDefault();
-      state.activeDrag = { channel, pointerId: e.pointerId, track };
+      state.activeDrag = { slot, pointerId: e.pointerId, track };
       track.setPointerCapture(e.pointerId);
-      setChannelValue(channel, valueFromPointer(track, e.clientY));
+      setChannelValue(slot, valueFromPointer(track, e.clientY));
     });
 
     track.addEventListener("pointermove", (e) => {
@@ -457,7 +622,7 @@
       ) {
         return;
       }
-      setChannelValue(channel, valueFromPointer(track, e.clientY));
+      setChannelValue(slot, valueFromPointer(track, e.clientY));
     });
 
     const endDrag = (e) => {
@@ -478,7 +643,7 @@
 
     track.addEventListener("keydown", (e) => {
       if (state.phase !== "guessing") return;
-      const cur = state.guess[channel];
+      const cur = state.guessChannels[slot];
       let next = null;
       if (e.key === "ArrowUp" || e.key === "ArrowRight") next = cur + 5;
       else if (e.key === "ArrowDown" || e.key === "ArrowLeft") next = cur - 5;
@@ -489,7 +654,7 @@
 
       if (next !== null) {
         e.preventDefault();
-        setChannelValue(channel, next);
+        setChannelValue(slot, next);
       }
     });
   });
@@ -525,4 +690,7 @@
     stopTimer();
     showScreen(screenTitle);
   });
+
+  // Initialize UI with stored color model
+  applyColorModelUI();
 })();

@@ -11,10 +11,46 @@
     <!-- タイトル / モード選択画面 -->
     <section id="screen-title" class="screen screen-title">
       <div class="title-card">
-        <div class="title-badge">PROTOTYPE</div>
+        <div class="title-top-row">
+          <div class="title-badges">
+            <span class="title-badge">PROTOTYPE</span>
+            <span id="title-model-badge" class="title-badge title-model-badge">RGB</span>
+          </div>
+          <button
+            id="btn-settings"
+            type="button"
+            class="btn-icon-gear"
+            aria-label="設定"
+            aria-expanded="false"
+            aria-controls="settings-panel"
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+        </div>
+
+        <div id="settings-panel" class="settings-panel hidden" role="dialog" aria-label="設定">
+          <div class="settings-header">
+            <span class="settings-title">設定</span>
+            <button id="btn-settings-close" type="button" class="btn-settings-close" aria-label="設定を閉じる">×</button>
+          </div>
+          <div class="settings-group">
+            <span class="settings-label">カラーモデル</span>
+            <div class="segmented-control" role="group" aria-label="カラーモデル選択">
+              <button type="button" class="seg-btn active" data-color-model="rgb">RGB</button>
+              <button type="button" class="seg-btn" data-color-model="cym">CYM</button>
+            </div>
+            <p id="settings-model-hint" class="settings-hint">
+              RGB（光の三原色: 赤・緑・青）で推測します。
+            </p>
+          </div>
+        </div>
+
         <h1 class="title-heading">色GUESSR</h1>
         <p class="title-desc">
-          グレースケール化された国旗のピン位置に隠された「元の色」を、3本のRGB縦型レバーで推測しよう。<br />
+          グレースケール化された国旗のピン位置に隠された「元の色」を、3本の<span id="title-desc-model">RGB</span>縦型レバーで推測しよう。<br />
           全5問連続・1問あたり制限時間30秒のスコアアタック（最大 25,000 点）。
         </p>
 
@@ -35,7 +71,7 @@
               <span class="mode-tag">プレビューなし</span>
             </div>
             <p class="mode-body">
-              プレビューを非表示。レバーの位置と頭の中のRGB感覚だけで挑む上級モードです。
+              プレビューを非表示。レバーの位置と頭の中の<span id="hard-desc-model">RGB</span>感覚だけで挑む上級モードです。
             </p>
           </button>
         </div>
@@ -43,6 +79,7 @@
         <div class="rules-summary">
           <span>ルール: 1問30秒・5問連続</span>
           <span>レバー操作: 下 0 〜 上 255（推測中は数値非表示）</span>
+          <span id="rules-model-text">カラーモデル: RGB</span>
           <span>採点: 完全一致 5,000 点</span>
         </div>
       </div>
@@ -92,11 +129,11 @@
           <!-- 推測中パネル -->
           <div id="panel-controls" class="panel-controls">
             <div class="faders-row">
-              <div class="fader-unit fader-r">
+              <div class="fader-unit ch-r" data-slot="0">
                 <span class="fader-limit">255</span>
                 <div
                   class="fader-track"
-                  data-channel="r"
+                  data-slot="0"
                   role="slider"
                   tabindex="0"
                   aria-label="R (赤) レバー"
@@ -116,11 +153,11 @@
                 <span class="fader-channel">R</span>
               </div>
 
-              <div class="fader-unit fader-g">
+              <div class="fader-unit ch-g" data-slot="1">
                 <span class="fader-limit">255</span>
                 <div
                   class="fader-track"
-                  data-channel="g"
+                  data-slot="1"
                   role="slider"
                   tabindex="0"
                   aria-label="G (緑) レバー"
@@ -140,11 +177,11 @@
                 <span class="fader-channel">G</span>
               </div>
 
-              <div class="fader-unit fader-b">
+              <div class="fader-unit ch-b" data-slot="2">
                 <span class="fader-limit">255</span>
                 <div
                   class="fader-track"
-                  data-channel="b"
+                  data-slot="2"
                   role="slider"
                   tabindex="0"
                   aria-label="B (青) レバー"
@@ -205,16 +242,16 @@
 
             <div class="rgb-breakdown">
               <div class="rgb-row">
-                <span class="rgb-tag tag-r">R</span>
-                <span id="diff-r" class="rgb-values"></span>
+                <span id="tag-ch-0" class="rgb-tag tag-r">R</span>
+                <span id="diff-0" class="rgb-values"></span>
               </div>
               <div class="rgb-row">
-                <span class="rgb-tag tag-g">G</span>
-                <span id="diff-g" class="rgb-values"></span>
+                <span id="tag-ch-1" class="rgb-tag tag-g">G</span>
+                <span id="diff-1" class="rgb-values"></span>
               </div>
               <div class="rgb-row">
-                <span class="rgb-tag tag-b">B</span>
-                <span id="diff-b" class="rgb-values"></span>
+                <span id="tag-ch-2" class="rgb-tag tag-b">B</span>
+                <span id="diff-2" class="rgb-values"></span>
               </div>
               <div class="rgb-total-delta">
                 <span>合計誤差 Δ</span>
