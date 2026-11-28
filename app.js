@@ -424,7 +424,7 @@
     const sumSq =
       diffs[0] * diffs[0] + diffs[1] * diffs[1] + diffs[2] * diffs[2];
     const distance = Math.sqrt(sumSq);
-    const adjustedDistance = Math.max(0, distance - 18);
+    const adjustedDistance = Math.max(0, distance - 25);
     const score = Math.round(5000 * Math.max(0, 1 - adjustedDistance / 200));
     return { diffs, delta: distance, score };
   }
