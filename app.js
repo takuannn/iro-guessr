@@ -421,7 +421,10 @@
       Math.abs(targetChannels[1] - guessChannels[1]),
       Math.abs(targetChannels[2] - guessChannels[2]),
     ];
-    const delta = diffs[0] + diffs[1] + diffs[2];
+    const delta =
+      Math.max(0, diffs[0] - 10) +
+      Math.max(0, diffs[1] - 10) +
+      Math.max(0, diffs[2] - 10);
     const score = Math.round(5000 * Math.max(0, 1 - delta / 350));
     return { diffs, delta, score };
   }
