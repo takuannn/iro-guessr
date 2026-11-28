@@ -421,10 +421,12 @@
       Math.abs(targetChannels[1] - guessChannels[1]),
       Math.abs(targetChannels[2] - guessChannels[2]),
     ];
-    const delta = diffs[0] + diffs[1] + diffs[2];
-    const adjustedDelta = Math.max(0, delta - 32);
-    const score = Math.round(5000 * Math.max(0, 1 - adjustedDelta / 350));
-    return { diffs, delta, score };
+    const sumSq =
+      diffs[0] * diffs[0] + diffs[1] * diffs[1] + diffs[2] * diffs[2];
+    const distance = Math.sqrt(sumSq);
+    const adjustedDistance = Math.max(0, distance - 18);
+    const score = Math.round(5000 * Math.max(0, 1 - adjustedDistance / 200));
+    return { diffs, delta: distance, score };
   }
 
   function finalizeRound(timedOut) {
@@ -477,7 +479,7 @@
     for (let i = 0; i < 3; i++) {
       resultDiffs[i].textContent = `${targetChannels[i]} - ${guessChannelsSnapshot[i]} (差 ${diffs[i]})`;
     }
-    diffTotal.textContent = String(delta);
+    diffTotal.textContent = delta.toFixed(1);
 
     btnNext.textContent =
       state.roundIndex + 1 < TOTAL_ROUNDS ? "次の問題へ" : "最終結果を見る";
