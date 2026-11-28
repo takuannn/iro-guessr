@@ -117,6 +117,7 @@
   const finalList = document.getElementById("final-list");
   const btnRetry = document.getElementById("btn-retry");
   const btnHome = document.getElementById("btn-home");
+  const btnPlayHome = document.getElementById("btn-play-home");
 
   function loadStoredColorModel() {
     try {
@@ -684,12 +685,16 @@
     startGame(state.mode);
   });
 
-  btnHome.addEventListener("click", () => {
+  function goToHome() {
     state.roundLoadToken += 1;
     state.phase = "title";
+    state.activeDrag = null;
     stopTimer();
     showScreen(screenTitle);
-  });
+  }
+
+  btnHome.addEventListener("click", goToHome);
+  btnPlayHome.addEventListener("click", goToHome);
 
   // Initialize UI with stored color model
   applyColorModelUI();

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>色GUESSR | RGB Fader Challenge</title>
-  <link rel="stylesheet" href="style.css?v=4" />
+  <link rel="stylesheet" href="style.css?v=5" />
 </head>
 <body>
   <div class="app-shell">
@@ -94,14 +94,17 @@
           <span id="hud-score" class="hud-pill hud-score">0 pts</span>
         </div>
 
-        <div id="timer-block" class="timer-block">
-          <div class="timer-top">
-            <span class="timer-label">TIME</span>
-            <span id="timer-text" class="timer-text">30s</span>
+        <div class="header-right">
+          <div id="timer-block" class="timer-block">
+            <div class="timer-top">
+              <span class="timer-label">TIME</span>
+              <span id="timer-text" class="timer-text">30s</span>
+            </div>
+            <div class="timer-track">
+              <div id="timer-bar" class="timer-bar" style="width: 100%;"></div>
+            </div>
           </div>
-          <div class="timer-track">
-            <div id="timer-bar" class="timer-bar" style="width: 100%;"></div>
-          </div>
+          <button id="btn-play-home" type="button" class="btn-header-home">モード選択に戻る</button>
         </div>
       </header>
 
@@ -290,7 +293,7 @@
     </section>
   </div>
 
-  <script src="flags.js?v=4"></script>
-  <script src="app.js?v=4"></script>
+  <script src="flags.js?v=5"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>
