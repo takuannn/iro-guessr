@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>色GUESSR | RGB Fader Challenge</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- タイトル / モード選択画面 -->
+    <section id="screen-title" class="screen screen-title">
+      <div class="title-card">
+        <div class="title-badge">PROTOTYPE</div>
+        <h1 class="title-heading">色GUESSR</h1>
+        <p class="title-desc">
+          グレースケール化された国旗のピン位置に隠された「元の色」を、3本のRGB縦型レバーで推測しよう。<br />
+          全5問連続・1問あたり制限時間30秒のスコアアタック（最大 25,000 点）。
+        </p>
+
+        <div class="mode-grid">
+          <button type="button" class="mode-card" data-mode="normal">
+            <div class="mode-header">
+              <span class="mode-name">ノーマルモード</span>
+              <span class="mode-tag">プレビューあり</span>
+            </div>
+            <p class="mode-body">
+              レバーを動かしながら現在の合成色をリアルタイムで確認して色を合わせます。
+            </p>
+            <span class="mode-cta">ノーマルで開始 →</span>
+          </button>
+
+          <button type="button" class="mode-card" data-mode="hard">
+            <div class="mode-header">
+              <span class="mode-name">ハードモード</span>
+              <span class="mode-tag">プレビューなし</span>
+            </div>
+            <p class="mode-body">
+              プレビューを非表示。レバーの位置と頭の中のRGB感覚だけで挑む上級モードです。
+            </p>
+            <span class="mode-cta">ハードで開始 →</span>
+          </button>
+        </div>
+
+        <div class="rules-summary">
+          <span>ルール: 1問30秒・5問連続</span>
+          <span>レバー操作: 下 0 〜 上 255（推測中は数値非表示）</span>
+          <span>採点: 完全一致 5,000 点</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- プレイ画面 / 各問結果画面 -->
+    <section id="screen-play" class="screen screen-play hidden">
+      <header class="play-header">
+        <div class="header-meta">
+          <span id="hud-round" class="hud-pill hud-round">Round 1 / 5</span>
+          <span id="hud-mode" class="hud-pill hud-mode">ノーマル</span>
+          <span id="hud-score" class="hud-pill hud-score">0 pts</span>
+        </div>
+
+        <div id="timer-block" class="timer-block">
+          <div class="timer-top">
+            <span class="timer-label">TIME</span>
+            <span id="timer-text" class="timer-text">30s</span>
+          </div>
+          <div class="timer-track">
+            <div id="timer-bar" class="timer-bar" style="width: 100%;"></div>
+          </div>
+        </div>
+      </header>
+
+      <main class="play-grid">
+        <!-- 左: 国旗出題ステージ -->
+        <section class="stage-card">
+          <div class="canvas-frame">
+            <canvas id="canvas-gray" width="600" height="450" class="flag-canvas"></canvas>
+            <canvas id="canvas-color" width="600" height="450" class="flag-canvas flag-canvas-color"></canvas>
+            <div id="pin-marker" class="pin-marker" aria-label="対象ポイント">
+              <span class="pin-ring"></span>
+              <span class="pin-stem"></span>
+              <span class="pin-head"></span>
+            </div>
+            <div id="stage-loading" class="stage-loading hidden">国旗を読み込み中...</div>
+          </div>
+          <div class="stage-caption">
+            <span id="stage-status" class="stage-status">ピンの先端が指す元の色をRGBレバーで推測してください</span>
+            <span id="stage-country" class="stage-country"></span>
+          </div>
+        </section>
+
+        <!-- 右: RGB入力 or 結果パネル -->
+        <section class="control-card">
+          <!-- 推測中パネル -->
+          <div id="panel-controls" class="panel-controls">
+            <div class="faders-row">
+              <div class="fader-unit fader-r">
+                <span class="fader-limit">255</span>
+                <div
+                  class="fader-track"
+                  data-channel="r"
+                  role="slider"
+                  tabindex="0"
+                  aria-label="R (赤) レバー"
+                  aria-valuemin="0"
+                  aria-valuemax="255"
+                  aria-valuenow="128"
+                >
+                  <div class="fader-groove">
+                    <div class="fader-fill" style="height: 50.2%;"></div>
+                  </div>
+                  <div class="fader-ticks" aria-hidden="true"></div>
+                  <div class="fader-thumb" style="bottom: 50.2%;">
+                    <span class="thumb-grip"></span>
+                  </div>
+                </div>
+                <span class="fader-limit">0</span>
+                <span class="fader-channel">R</span>
+              </div>
+
+              <div class="fader-unit fader-g">
+                <span class="fader-limit">255</span>
+                <div
+                  class="fader-track"
+                  data-channel="g"
+                  role="slider"
+                  tabindex="0"
+                  aria-label="G (緑) レバー"
+                  aria-valuemin="0"
+                  aria-valuemax="255"
+                  aria-valuenow="128"
+                >
+                  <div class="fader-groove">
+                    <div class="fader-fill" style="height: 50.2%;"></div>
+                  </div>
+                  <div class="fader-ticks" aria-hidden="true"></div>
+                  <div class="fader-thumb" style="bottom: 50.2%;">
+                    <span class="thumb-grip"></span>
+                  </div>
+                </div>
+                <span class="fader-limit">0</span>
+                <span class="fader-channel">G</span>
+              </div>
+
+              <div class="fader-unit fader-b">
+                <span class="fader-limit">255</span>
+                <div
+                  class="fader-track"
+                  data-channel="b"
+                  role="slider"
+                  tabindex="0"
+                  aria-label="B (青) レバー"
+                  aria-valuemin="0"
+                  aria-valuemax="255"
+                  aria-valuenow="128"
+                >
+                  <div class="fader-groove">
+                    <div class="fader-fill" style="height: 50.2%;"></div>
+                  </div>
+                  <div class="fader-ticks" aria-hidden="true"></div>
+                  <div class="fader-thumb" style="bottom: 50.2%;">
+                    <span class="thumb-grip"></span>
+                  </div>
+                </div>
+                <span class="fader-limit">0</span>
+                <span class="fader-channel">B</span>
+              </div>
+            </div>
+
+            <div class="preview-section">
+              <div class="preview-label">プレビュー</div>
+              <div id="preview-box" class="preview-box">
+                <div id="preview-swatch" class="preview-swatch"></div>
+                <div id="preview-hidden-mask" class="preview-hidden-mask hidden">
+                  <span class="hidden-q">?</span>
+                  <span class="hidden-sub">ハードモードのため非表示</span>
+                </div>
+              </div>
+            </div>
+
+            <button id="btn-submit" type="button" class="btn-primary btn-submit">決定する</button>
+          </div>
+
+          <!-- 各問の結果パネル -->
+          <div id="panel-result" class="panel-result hidden">
+            <div class="result-top">
+              <div class="result-score-wrap">
+                <span class="result-score-label">獲得スコア</span>
+                <div class="result-score-value">
+                  <span id="result-score">0</span>
+                  <span class="result-score-unit">/ 5,000 点</span>
+                </div>
+              </div>
+              <span id="badge-timeup" class="badge-timeup hidden">TIME UP</span>
+            </div>
+
+            <div class="compare-swatches">
+              <div class="compare-item">
+                <span class="compare-label">正解の色</span>
+                <div id="swatch-target" class="compare-chip"></div>
+              </div>
+              <div class="compare-item">
+                <span class="compare-label">推測した色</span>
+                <div id="swatch-guess" class="compare-chip"></div>
+              </div>
+            </div>
+
+            <div class="rgb-breakdown">
+              <div class="rgb-row">
+                <span class="rgb-tag tag-r">R</span>
+                <span id="diff-r" class="rgb-values"></span>
+              </div>
+              <div class="rgb-row">
+                <span class="rgb-tag tag-g">G</span>
+                <span id="diff-g" class="rgb-values"></span>
+              </div>
+              <div class="rgb-row">
+                <span class="rgb-tag tag-b">B</span>
+                <span id="diff-b" class="rgb-values"></span>
+              </div>
+              <div class="rgb-total-delta">
+                <span>合計誤差 Δ</span>
+                <strong id="diff-total">0</strong>
+              </div>
+            </div>
+
+            <button id="btn-next" type="button" class="btn-primary btn-next">次の問題へ</button>
+          </div>
+        </section>
+      </main>
+    </section>
+
+    <!-- 最終リザルト画面 -->
+    <section id="screen-final" class="screen screen-final hidden">
+      <div class="final-card">
+        <div class="final-header">
+          <span id="final-mode-badge" class="hud-pill">ノーマルモード</span>
+          <h2 class="final-title">最終結果</h2>
+          <div class="final-score-box">
+            <span id="final-total-score" class="final-total">0</span>
+            <span class="final-max">/ 25,000 点</span>
+          </div>
+          <div class="final-bar-track">
+            <div id="final-bar-fill" class="final-bar-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <div id="final-list" class="final-list"></div>
+
+        <div class="final-actions">
+          <button id="btn-retry" type="button" class="btn-primary">同じモードでもう一度</button>
+          <button id="btn-home" type="button" class="btn-secondary">モード選択に戻る</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="flags.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
