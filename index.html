@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>色GUESSR | RGB Fader Challenge</title>
-  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="style.css?v=10" />
 </head>
 <body>
   <div class="app-shell">
@@ -234,31 +234,35 @@
 
             <div class="compare-swatches">
               <div class="compare-item">
-                <span class="compare-label">正解の色</span>
+                <div class="compare-head">
+                  <span class="compare-label">正解の色</span>
+                  <code id="hex-target" class="compare-hex">#000000</code>
+                </div>
                 <div id="swatch-target" class="compare-chip"></div>
               </div>
               <div class="compare-item">
-                <span class="compare-label">推測した色</span>
+                <div class="compare-head">
+                  <span class="compare-label">推測した色</span>
+                  <code id="hex-guess" class="compare-hex">#808080</code>
+                </div>
                 <div id="swatch-guess" class="compare-chip"></div>
               </div>
             </div>
 
-            <div class="rgb-breakdown">
-              <div class="rgb-row">
-                <span id="tag-ch-0" class="rgb-tag tag-r">R</span>
-                <span id="diff-0" class="rgb-values"></span>
+            <div class="cube-card">
+              <div class="cube-top-bar">
+                <div class="cube-legend">
+                  <span class="legend-item"><span class="legend-dot legend-target"></span>正解</span>
+                  <span class="legend-item"><span class="legend-dot legend-guess"></span>推測</span>
+                </div>
+                <span class="cube-hint">ドラッグで回転</span>
               </div>
-              <div class="rgb-row">
-                <span id="tag-ch-1" class="rgb-tag tag-g">G</span>
-                <span id="diff-1" class="rgb-values"></span>
+              <div class="cube-canvas-wrap">
+                <canvas id="canvas-cube" width="320" height="220" class="cube-canvas" aria-label="色空間3Dキューブ"></canvas>
               </div>
-              <div class="rgb-row">
-                <span id="tag-ch-2" class="rgb-tag tag-b">B</span>
-                <span id="diff-2" class="rgb-values"></span>
-              </div>
-              <div class="rgb-total-delta">
-                <span>誤差距離 Δ</span>
-                <strong id="diff-total">0</strong>
+              <div class="cube-footer">
+                <span id="cube-axes-label" class="cube-axes-label">RGB 空間 (0–255)</span>
+                <span class="cube-delta-wrap">誤差距離 Δ <strong id="diff-total">0.0</strong></span>
               </div>
             </div>
 
@@ -293,7 +297,7 @@
     </section>
   </div>
 
-  <script src="flags.js?v=9"></script>
-  <script src="app.js?v=9"></script>
+  <script src="flags.js?v=10"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>

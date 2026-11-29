@@ -14,9 +14,9 @@
       label: "RGB",
       hint: "RGB（光の三原色: 赤・緑・青）で推測します。",
       channels: [
-        { label: "R", aria: "R (赤) レバー", unitCls: "ch-r", tagCls: "tag-r" },
-        { label: "G", aria: "G (緑) レバー", unitCls: "ch-g", tagCls: "tag-g" },
-        { label: "B", aria: "B (青) レバー", unitCls: "ch-b", tagCls: "tag-b" },
+        { label: "R", aria: "R (赤) レバー", unitCls: "ch-r", axisColor: "#e05252" },
+        { label: "G", aria: "G (緑) レバー", unitCls: "ch-g", axisColor: "#45b36b" },
+        { label: "B", aria: "B (青) レバー", unitCls: "ch-b", axisColor: "#4b8fe2" },
       ],
       toRgb([r, g, b]) {
         return { r, g, b };
@@ -29,9 +29,9 @@
       label: "CYM",
       hint: "CYM（色の三原色: シアン・イエロー・マゼンタ）で推測します。",
       channels: [
-        { label: "C", aria: "C (シアン) レバー", unitCls: "ch-c", tagCls: "tag-c" },
-        { label: "Y", aria: "Y (イエロー) レバー", unitCls: "ch-y", tagCls: "tag-y" },
-        { label: "M", aria: "M (マゼンタ) レバー", unitCls: "ch-m", tagCls: "tag-m" },
+        { label: "C", aria: "C (シアン) レバー", unitCls: "ch-c", axisColor: "#22d3ee" },
+        { label: "Y", aria: "Y (イエロー) レバー", unitCls: "ch-y", axisColor: "#eab308" },
+        { label: "M", aria: "M (マゼンタ) レバー", unitCls: "ch-m", axisColor: "#ec4899" },
       ],
       toRgb([c, y, m]) {
         return { r: 255 - c, g: 255 - m, b: 255 - y };
@@ -43,7 +43,6 @@
   };
 
   const ALL_UNIT_CLASSES = ["ch-r", "ch-g", "ch-b", "ch-c", "ch-y", "ch-m"];
-  const ALL_TAG_CLASSES = ["tag-r", "tag-g", "tag-b", "tag-c", "tag-y", "tag-m"];
 
   const { FLAGS, loadFlagSvgImage, findValidPin } = window.FlagColorGame;
 
@@ -97,16 +96,11 @@
   const badgeTimeup = document.getElementById("badge-timeup");
   const swatchTarget = document.getElementById("swatch-target");
   const swatchGuess = document.getElementById("swatch-guess");
-  const resultTags = [
-    document.getElementById("tag-ch-0"),
-    document.getElementById("tag-ch-1"),
-    document.getElementById("tag-ch-2"),
-  ];
-  const resultDiffs = [
-    document.getElementById("diff-0"),
-    document.getElementById("diff-1"),
-    document.getElementById("diff-2"),
-  ];
+  const hexTarget = document.getElementById("hex-target");
+  const hexGuess = document.getElementById("hex-guess");
+  const canvasCube = document.getElementById("canvas-cube");
+  const cubeCtx = canvasCube.getContext("2d");
+  const cubeAxesLabel = document.getElementById("cube-axes-label");
   const diffTotal = document.getElementById("diff-total");
   const btnNext = document.getElementById("btn-next");
 
@@ -152,6 +146,15 @@
     timerRafId: null,
     roundDeadline: 0,
     activeDrag: null,
+    lastCubeData: null,
+    cubeView: {
+      yaw: 0.62,
+      pitch: 0.42,
+      dragging: false,
+      lastX: 0,
+      lastY: 0,
+      pointerId: null,
+    },
   };
 
   function getActiveModel() {
@@ -181,14 +184,6 @@
       if (labelEl) labelEl.textContent = ch.label;
       const track = unit.querySelector(".fader-track");
       if (track) track.setAttribute("aria-label", ch.aria);
-    });
-
-    resultTags.forEach((tagEl, idx) => {
-      const ch = model.channels[idx];
-      if (!tagEl) return;
-      tagEl.classList.remove(...ALL_TAG_CLASSES);
-      tagEl.classList.add(ch.tagCls);
-      tagEl.textContent = ch.label;
     });
   }
 
@@ -221,6 +216,15 @@
 
   function rgbString(rgb) {
     return `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`;
+  }
+
+  function rgbToHex(rgb) {
+    const toHex = (n) =>
+      Math.min(255, Math.max(0, Math.round(n)))
+        .toString(16)
+        .padStart(2, "0")
+        .toUpperCase();
+    return `#${toHex(rgb.r)}${toHex(rgb.g)}${toHex(rgb.b)}`;
   }
 
   function renderFlagImageAndPin(img) {
@@ -441,7 +445,7 @@
     const guessRgb = model.toRgb(guessChannelsSnapshot);
     const targetSnapshot = { ...state.target };
     const targetChannels = model.fromRgb(targetSnapshot);
-    const { diffs, delta, score } = calculateScore(
+    const { delta, score } = calculateScore(
       targetChannels,
       guessChannelsSnapshot
     );
@@ -475,11 +479,25 @@
 
     swatchTarget.style.backgroundColor = rgbString(targetSnapshot);
     swatchGuess.style.backgroundColor = rgbString(guessRgb);
+    hexTarget.textContent = rgbToHex(targetSnapshot);
+    hexGuess.textContent = rgbToHex(guessRgb);
 
-    for (let i = 0; i < 3; i++) {
-      resultDiffs[i].textContent = `${targetChannels[i]} - ${guessChannelsSnapshot[i]} (差 ${diffs[i]})`;
-    }
+    cubeAxesLabel.textContent = `${model.label} 空間 (0–255)`;
     diffTotal.textContent = delta.toFixed(1);
+
+    state.cubeView.yaw = 0.62;
+    state.cubeView.pitch = 0.42;
+    state.lastCubeData = {
+      model,
+      targetChannels,
+      guessChannels: guessChannelsSnapshot,
+      targetRgb: targetSnapshot,
+      guessRgb,
+    };
+    drawColorCube();
+    requestAnimationFrame(() => {
+      if (state.phase === "round_result") drawColorCube();
+    });
 
     btnNext.textContent =
       state.roundIndex + 1 < TOTAL_ROUNDS ? "次の問題へ" : "最終結果を見る";
@@ -661,6 +679,256 @@
         setChannelValue(slot, next);
       }
     });
+  });
+
+  function drawColorCube() {
+    if (!state.lastCubeData || !cubeCtx) return;
+
+    const rect = canvasCube.getBoundingClientRect();
+    const width = rect.width > 0 ? rect.width : 320;
+    const height = rect.height > 0 ? rect.height : 220;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const targetW = Math.round(width * dpr);
+    const targetH = Math.round(height * dpr);
+
+    if (canvasCube.width !== targetW || canvasCube.height !== targetH) {
+      canvasCube.width = targetW;
+      canvasCube.height = targetH;
+    }
+
+    cubeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cubeCtx.clearRect(0, 0, width, height);
+
+    const { model, targetChannels, guessChannels, targetRgb, guessRgb } =
+      state.lastCubeData;
+    const { yaw, pitch } = state.cubeView;
+    const cosY = Math.cos(yaw);
+    const sinY = Math.sin(yaw);
+    const cosP = Math.cos(pitch);
+    const sinP = Math.sin(pitch);
+
+    const cx = width * 0.5;
+    const cy = height * 0.52;
+    const scale = Math.min(width, height) * 0.54;
+
+    function project(ch) {
+      const x = ch[0] / 255 - 0.5;
+      const y = ch[1] / 255 - 0.5;
+      const z = ch[2] / 255 - 0.5;
+      const x1 = x * cosY - z * sinY;
+      const z1 = x * sinY + z * cosY;
+      const y2 = y * cosP - z1 * sinP;
+      const z2 = y * sinP + z1 * cosP;
+      const persp = 2.8 / (2.8 - z2);
+      return {
+        x: cx + x1 * scale * persp,
+        y: cy - y2 * scale * persp,
+        depth: z2,
+      };
+    }
+
+    const corners = [
+      [0, 0, 0],
+      [255, 0, 0],
+      [255, 255, 0],
+      [0, 255, 0],
+      [0, 0, 255],
+      [255, 0, 255],
+      [255, 255, 255],
+      [0, 255, 255],
+    ];
+    const projectedCorners = corners.map(project);
+
+    let backIndex = 0;
+    for (let i = 1; i < projectedCorners.length; i++) {
+      if (projectedCorners[i].depth < projectedCorners[backIndex].depth) {
+        backIndex = i;
+      }
+    }
+
+    const edges = [
+      [0, 1], [1, 2], [2, 3], [3, 0],
+      [4, 5], [5, 6], [6, 7], [7, 4],
+      [0, 4], [1, 5], [2, 6], [3, 7],
+    ];
+
+    // Back cube wireframe edges
+    cubeCtx.save();
+    cubeCtx.setLineDash([3, 3]);
+    cubeCtx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+    cubeCtx.lineWidth = 1;
+    for (const [a, b] of edges) {
+      if (a !== backIndex && b !== backIndex) continue;
+      cubeCtx.beginPath();
+      cubeCtx.moveTo(projectedCorners[a].x, projectedCorners[a].y);
+      cubeCtx.lineTo(projectedCorners[b].x, projectedCorners[b].y);
+      cubeCtx.stroke();
+    }
+    cubeCtx.restore();
+
+    // Front cube wireframe edges
+    cubeCtx.strokeStyle = "rgba(255, 255, 255, 0.24)";
+    cubeCtx.lineWidth = 1;
+    for (const [a, b] of edges) {
+      if (a === backIndex || b === backIndex) continue;
+      cubeCtx.beginPath();
+      cubeCtx.moveTo(projectedCorners[a].x, projectedCorners[a].y);
+      cubeCtx.lineTo(projectedCorners[b].x, projectedCorners[b].y);
+      cubeCtx.stroke();
+    }
+
+    // Colored RGB / CYM axes originating from (0, 0, 0)
+    const originP = projectedCorners[0];
+    const axisEndIndices = [1, 3, 4];
+    cubeCtx.font = "600 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+    cubeCtx.textAlign = "center";
+    cubeCtx.textBaseline = "middle";
+
+    for (let i = 0; i < 3; i++) {
+      const endP = projectedCorners[axisEndIndices[i]];
+      const ch = model.channels[i];
+      cubeCtx.strokeStyle = ch.axisColor;
+      cubeCtx.lineWidth = 2;
+      cubeCtx.beginPath();
+      cubeCtx.moveTo(originP.x, originP.y);
+      cubeCtx.lineTo(endP.x, endP.y);
+      cubeCtx.stroke();
+
+      const dx = endP.x - originP.x;
+      const dy = endP.y - originP.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const lx = endP.x + (dx / len) * 18;
+      const ly = endP.y + (dy / len) * 14;
+      cubeCtx.fillStyle = ch.axisColor;
+      cubeCtx.fillText(`${ch.label}255`, lx, ly);
+    }
+
+    // Origin label (0,0,0)
+    cubeCtx.fillStyle = "#8a8a8a";
+    cubeCtx.font = "500 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+    cubeCtx.fillText("0", originP.x - 8, originP.y + 10);
+
+    // Drop guides to floor (axis1 = 0) for 3D depth readability
+    const tPoint = project(targetChannels);
+    const gPoint = project(guessChannels);
+    const tFloor = project([targetChannels[0], 0, targetChannels[2]]);
+    const gFloor = project([guessChannels[0], 0, guessChannels[2]]);
+
+    cubeCtx.save();
+    cubeCtx.setLineDash([2, 3]);
+    cubeCtx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+    cubeCtx.lineWidth = 1;
+    cubeCtx.beginPath();
+    cubeCtx.moveTo(tPoint.x, tPoint.y);
+    cubeCtx.lineTo(tFloor.x, tFloor.y);
+    cubeCtx.moveTo(gPoint.x, gPoint.y);
+    cubeCtx.lineTo(gFloor.x, gFloor.y);
+    cubeCtx.stroke();
+    cubeCtx.restore();
+
+    for (const fp of [tFloor, gFloor]) {
+      cubeCtx.fillStyle = "rgba(255, 255, 255, 0.3)";
+      cubeCtx.beginPath();
+      cubeCtx.arc(fp.x, fp.y, 2.5, 0, Math.PI * 2);
+      cubeCtx.fill();
+    }
+
+    // Connecting line between Target and Guess
+    cubeCtx.save();
+    cubeCtx.setLineDash([4, 3]);
+    cubeCtx.strokeStyle = "rgba(255, 255, 255, 0.72)";
+    cubeCtx.lineWidth = 1.6;
+    cubeCtx.beginPath();
+    cubeCtx.moveTo(tPoint.x, tPoint.y);
+    cubeCtx.lineTo(gPoint.x, gPoint.y);
+    cubeCtx.stroke();
+    cubeCtx.restore();
+
+    // Depth-sorted Target (circle) and Guess (diamond) markers
+    const markers = [
+      { kind: "target", point: tPoint, color: rgbString(targetRgb) },
+      { kind: "guess", point: gPoint, color: rgbString(guessRgb) },
+    ].sort((a, b) => a.point.depth - b.point.depth);
+
+    for (const marker of markers) {
+      const { x, y } = marker.point;
+      if (marker.kind === "target") {
+        cubeCtx.fillStyle = marker.color;
+        cubeCtx.beginPath();
+        cubeCtx.arc(x, y, 7, 0, Math.PI * 2);
+        cubeCtx.fill();
+        cubeCtx.lineWidth = 2.5;
+        cubeCtx.strokeStyle = "#ffffff";
+        cubeCtx.stroke();
+        cubeCtx.lineWidth = 1;
+        cubeCtx.strokeStyle = "#111111";
+        cubeCtx.stroke();
+      } else {
+        const r = 7;
+        cubeCtx.beginPath();
+        cubeCtx.moveTo(x, y - r);
+        cubeCtx.lineTo(x + r, y);
+        cubeCtx.lineTo(x, y + r);
+        cubeCtx.lineTo(x - r, y);
+        cubeCtx.closePath();
+        cubeCtx.fillStyle = marker.color;
+        cubeCtx.fill();
+        cubeCtx.lineWidth = 2;
+        cubeCtx.strokeStyle = "#d4d4d4";
+        cubeCtx.stroke();
+      }
+    }
+  }
+
+  canvasCube.addEventListener("pointerdown", (e) => {
+    if (state.phase !== "round_result") return;
+    e.preventDefault();
+    state.cubeView.dragging = true;
+    state.cubeView.lastX = e.clientX;
+    state.cubeView.lastY = e.clientY;
+    state.cubeView.pointerId = e.pointerId;
+    canvasCube.setPointerCapture(e.pointerId);
+  });
+
+  canvasCube.addEventListener("pointermove", (e) => {
+    if (
+      !state.cubeView.dragging ||
+      state.cubeView.pointerId !== e.pointerId
+    ) {
+      return;
+    }
+    const dx = e.clientX - state.cubeView.lastX;
+    const dy = e.clientY - state.cubeView.lastY;
+    state.cubeView.lastX = e.clientX;
+    state.cubeView.lastY = e.clientY;
+    state.cubeView.yaw += dx * 0.012;
+    state.cubeView.pitch = Math.max(
+      -1.35,
+      Math.min(1.35, state.cubeView.pitch + dy * 0.012)
+    );
+    drawColorCube();
+  });
+
+  function endCubeDrag(e) {
+    if (
+      state.cubeView.dragging &&
+      state.cubeView.pointerId === e.pointerId
+    ) {
+      if (canvasCube.hasPointerCapture(e.pointerId)) {
+        canvasCube.releasePointerCapture(e.pointerId);
+      }
+      state.cubeView.dragging = false;
+      state.cubeView.pointerId = null;
+    }
+  }
+
+  canvasCube.addEventListener("pointerup", endCubeDrag);
+  canvasCube.addEventListener("pointercancel", endCubeDrag);
+
+  window.addEventListener("resize", () => {
+    if (state.phase === "round_result") {
+      drawColorCube();
+    }
   });
 
   // Navigation buttons
