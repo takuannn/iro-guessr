@@ -437,7 +437,7 @@
         stageLoading.classList.add("hidden");
         pinMarker.classList.remove("hidden");
         btnSubmit.disabled = false;
-        stageStatus.textContent = `ピンの先端が指す元の色を${model.label}レバーで推測してください`;
+        stageStatus.innerHTML = `ピンの先端が指す元の色を<br class="mobile-br" />${model.label}レバーで推測してください`;
 
         startTimer();
         prefetchNextRound();
@@ -836,8 +836,10 @@
       const dx = endP.x - originP.x;
       const dy = endP.y - originP.y;
       const len = Math.hypot(dx, dy) || 1;
-      const lx = endP.x + (dx / len) * 16;
-      const ly = endP.y + (dy / len) * 13;
+      const labelOffX = height < 160 ? 13 : 16;
+      const labelOffY = height < 160 ? 10 : 13;
+      const lx = endP.x + (dx / len) * labelOffX;
+      const ly = endP.y + (dy / len) * labelOffY;
       cubeCtx.fillStyle = ch.axisColor;
       cubeCtx.fillText("255", lx, ly);
     }
