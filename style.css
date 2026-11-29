@@ -1002,9 +1002,9 @@ body {
 
 .legend-dot {
   display: inline-block;
-  width: 10px;
-  height: 10px;
-  border: 2px solid #ffffff;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid #ffffff;
   background: transparent;
 }
 
@@ -1014,8 +1014,8 @@ body {
 
 .legend-guess {
   transform: rotate(45deg);
-  width: 9px;
-  height: 9px;
+  width: 7px;
+  height: 7px;
   border-color: #a3a3a3;
 }
 

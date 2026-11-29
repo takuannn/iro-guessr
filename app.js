@@ -208,9 +208,42 @@
     return arr;
   }
 
+  function pickBonusHue() {
+    const roll = Math.random();
+    if (roll < 0.25) return "orange";
+    if (roll < 0.5) return "cyan";
+    if (roll < 0.625) return "blue";
+    if (roll < 0.75) return "green";
+    if (roll < 0.875) return "yellow";
+    return "red";
+  }
+
   function buildDeck() {
-    state.shuffledPool = shuffleArray(FLAGS);
-    state.deck = state.shuffledPool.slice(0, TOTAL_ROUNDS);
+    const rarityOrder = ["orange", "cyan", "yellow", "green", "blue", "red"];
+    const slots = ["red", "blue", "green", "yellow", pickBonusHue()];
+    slots.sort((a, b) => rarityOrder.indexOf(a) - rarityOrder.indexOf(b));
+
+    const usedCodes = new Set();
+    const chosenDeck = [];
+
+    for (const preferredHue of slots) {
+      let candidates = FLAGS.filter(
+        (f) => !usedCodes.has(f.code) && f.hues.includes(preferredHue)
+      );
+      if (candidates.length === 0) {
+        candidates = FLAGS.filter((f) => !usedCodes.has(f.code));
+      }
+      const chosenFlag =
+        candidates[Math.floor(Math.random() * candidates.length)];
+      usedCodes.add(chosenFlag.code);
+      chosenDeck.push({ flag: chosenFlag, preferredHue });
+    }
+
+    state.deck = shuffleArray(chosenDeck);
+    const remaining = shuffleArray(
+      FLAGS.filter((f) => !usedCodes.has(f.code))
+    ).map((flag) => ({ flag, preferredHue: null }));
+    state.shuffledPool = [...state.deck, ...remaining];
     state.nextFallbackIndex = TOTAL_ROUNDS;
   }
 
@@ -227,12 +260,17 @@
     return `#${toHex(rgb.r)}${toHex(rgb.g)}${toHex(rgb.b)}`;
   }
 
-  function renderFlagImageAndPin(img) {
+  function renderFlagImageAndPin(img, preferredHue) {
     colorCtx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     colorCtx.drawImage(img, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
     const colorImage = colorCtx.getImageData(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-    const pin = findValidPin(colorImage, CANVAS_WIDTH, CANVAS_HEIGHT);
+    const pin = findValidPin(
+      colorImage,
+      CANVAS_WIDTH,
+      CANVAS_HEIGHT,
+      preferredHue
+    );
     if (!pin) {
       return null;
     }
@@ -350,7 +388,7 @@
   function prefetchNextRound() {
     const nextIdx = state.roundIndex + 1;
     if (nextIdx < state.deck.length) {
-      loadFlagSvgImage(state.deck[nextIdx].code).catch(() => {});
+      loadFlagSvgImage(state.deck[nextIdx].flag.code).catch(() => {});
     }
   }
 
@@ -379,7 +417,8 @@
 
     while (true) {
       if (loadToken !== state.roundLoadToken) return;
-      const flag = state.deck[state.roundIndex];
+      const item = state.deck[state.roundIndex];
+      const flag = item.flag;
       stageCountry.textContent = flag.name;
       stageCountry.classList.remove("hidden");
       stageStatus.textContent = "国旗SVGを読み込んでいます...";
@@ -388,7 +427,7 @@
         const img = await loadFlagSvgImage(flag.code);
         if (loadToken !== state.roundLoadToken) return;
 
-        const pin = renderFlagImageAndPin(img);
+        const pin = renderFlagImageAndPin(img, item.preferredHue);
         if (!pin) {
           throw new Error(`No valid chromatic pin found for ${flag.code}`);
         }
@@ -440,7 +479,7 @@
     stopTimer();
 
     const model = getActiveModel();
-    const currentFlag = state.deck[state.roundIndex];
+    const currentFlag = state.deck[state.roundIndex].flag;
     const guessChannelsSnapshot = state.guessChannels.slice();
     const guessRgb = model.toRgb(guessChannelsSnapshot);
     const targetSnapshot = { ...state.target };
@@ -797,10 +836,10 @@
       const dx = endP.x - originP.x;
       const dy = endP.y - originP.y;
       const len = Math.hypot(dx, dy) || 1;
-      const lx = endP.x + (dx / len) * 18;
-      const ly = endP.y + (dy / len) * 14;
+      const lx = endP.x + (dx / len) * 16;
+      const ly = endP.y + (dy / len) * 13;
       cubeCtx.fillStyle = ch.axisColor;
-      cubeCtx.fillText(`${ch.label}255`, lx, ly);
+      cubeCtx.fillText("255", lx, ly);
     }
 
     // Origin label (0,0,0)
@@ -855,16 +894,16 @@
       if (marker.kind === "target") {
         cubeCtx.fillStyle = marker.color;
         cubeCtx.beginPath();
-        cubeCtx.arc(x, y, 7, 0, Math.PI * 2);
+        cubeCtx.arc(x, y, 4.5, 0, Math.PI * 2);
         cubeCtx.fill();
-        cubeCtx.lineWidth = 2.5;
+        cubeCtx.lineWidth = 1.8;
         cubeCtx.strokeStyle = "#ffffff";
         cubeCtx.stroke();
-        cubeCtx.lineWidth = 1;
+        cubeCtx.lineWidth = 0.8;
         cubeCtx.strokeStyle = "#111111";
         cubeCtx.stroke();
       } else {
-        const r = 7;
+        const r = 4.8;
         cubeCtx.beginPath();
         cubeCtx.moveTo(x, y - r);
         cubeCtx.lineTo(x + r, y);
@@ -873,7 +912,7 @@
         cubeCtx.closePath();
         cubeCtx.fillStyle = marker.color;
         cubeCtx.fill();
-        cubeCtx.lineWidth = 2;
+        cubeCtx.lineWidth = 1.6;
         cubeCtx.strokeStyle = "#d4d4d4";
         cubeCtx.stroke();
       }

@@ -2,86 +2,86 @@
   "use strict";
 
   const FLAGS = [
-    { code: "jp", name: "日本" },
-    { code: "fr", name: "フランス" },
-    { code: "it", name: "イタリア" },
-    { code: "de", name: "ドイツ" },
-    { code: "se", name: "スウェーデン" },
-    { code: "br", name: "ブラジル" },
-    { code: "ua", name: "ウクライナ" },
-    { code: "be", name: "ベルギー" },
-    { code: "ie", name: "アイルランド" },
-    { code: "nl", name: "オランダ" },
-    { code: "es", name: "スペイン" },
-    { code: "in", name: "インド" },
-    { code: "ca", name: "カナダ" },
-    { code: "ch", name: "スイス" },
-    { code: "dk", name: "デンマーク" },
-    { code: "fi", name: "フィンランド" },
-    { code: "no", name: "ノルウェー" },
-    { code: "pl", name: "ポーランド" },
-    { code: "at", name: "オーストリア" },
-    { code: "hu", name: "ハンガリー" },
-    { code: "ro", name: "ルーマニア" },
-    { code: "co", name: "コロンビア" },
-    { code: "ar", name: "アルゼンチン" },
-    { code: "vn", name: "ベトナム" },
-    { code: "bd", name: "バングラデシュ" },
-    { code: "kr", name: "韓国" },
-    { code: "cn", name: "中国" },
-    { code: "tw", name: "台湾" },
-    { code: "th", name: "タイ" },
-    { code: "id", name: "インドネシア" },
-    { code: "ph", name: "フィリピン" },
-    { code: "my", name: "マレーシア" },
-    { code: "sg", name: "シンガポール" },
-    { code: "pk", name: "パキスタン" },
-    { code: "lk", name: "スリランカ" },
-    { code: "mn", name: "モンゴル" },
-    { code: "kz", name: "カザフスタン" },
-    { code: "tr", name: "トルコ" },
-    { code: "sa", name: "サウジアラビア" },
-    { code: "ae", name: "アラブ首長国連邦" },
-    { code: "il", name: "イスラエル" },
-    { code: "ir", name: "イラン" },
-    { code: "eg", name: "エジプト" },
-    { code: "za", name: "南アフリカ" },
-    { code: "ke", name: "ケニア" },
-    { code: "ng", name: "ナイジェリア" },
-    { code: "gh", name: "ガーナ" },
-    { code: "ma", name: "モロッコ" },
-    { code: "dz", name: "アルジェリア" },
-    { code: "tn", name: "チュニジア" },
-    { code: "et", name: "エチオピア" },
-    { code: "cm", name: "カメルーン" },
-    { code: "sn", name: "セネガル" },
-    { code: "gb", name: "イギリス" },
-    { code: "pt", name: "ポルトガル" },
-    { code: "cz", name: "チェコ" },
-    { code: "is", name: "アイスランド" },
-    { code: "gr", name: "ギリシャ" },
-    { code: "hr", name: "クロアチア" },
-    { code: "rs", name: "セルビア" },
-    { code: "bg", name: "ブルガリア" },
-    { code: "sk", name: "スロバキア" },
-    { code: "ee", name: "エストニア" },
-    { code: "lv", name: "ラトビア" },
-    { code: "lt", name: "リトアニア" },
-    { code: "us", name: "アメリカ合衆国" },
-    { code: "mx", name: "メキシコ" },
-    { code: "cl", name: "チリ" },
-    { code: "pe", name: "ペルー" },
-    { code: "ve", name: "ベネズエラ" },
-    { code: "uy", name: "ウルグアイ" },
-    { code: "ec", name: "エクアドル" },
-    { code: "bo", name: "ボリビア" },
-    { code: "cu", name: "キューバ" },
-    { code: "jm", name: "ジャマイカ" },
-    { code: "au", name: "オーストラリア" },
-    { code: "nz", name: "ニュージーランド" },
-    { code: "fj", name: "フィジー" },
-    { code: "pg", name: "パプアニューギニア" },
-    { code: "np", name: "ネパール" },
+    { code: "jp", name: "日本", hues: ["red"] },
+    { code: "fr", name: "フランス", hues: ["blue", "red"] },
+    { code: "it", name: "イタリア", hues: ["green", "red"] },
+    { code: "de", name: "ドイツ", hues: ["red", "yellow"] },
+    { code: "se", name: "スウェーデン", hues: ["blue", "yellow"] },
+    { code: "br", name: "ブラジル", hues: ["green", "yellow", "blue"] },
+    { code: "ua", name: "ウクライナ", hues: ["blue", "yellow"] },
+    { code: "be", name: "ベルギー", hues: ["yellow", "red"] },
+    { code: "ie", name: "アイルランド", hues: ["green", "orange"] },
+    { code: "nl", name: "オランダ", hues: ["red", "blue"] },
+    { code: "es", name: "スペイン", hues: ["red", "yellow"] },
+    { code: "in", name: "インド", hues: ["orange", "green"] },
+    { code: "ca", name: "カナダ", hues: ["red"] },
+    { code: "ch", name: "スイス", hues: ["red"] },
+    { code: "dk", name: "デンマーク", hues: ["red"] },
+    { code: "fi", name: "フィンランド", hues: ["blue"] },
+    { code: "no", name: "ノルウェー", hues: ["red", "blue"] },
+    { code: "pl", name: "ポーランド", hues: ["red"] },
+    { code: "at", name: "オーストリア", hues: ["red"] },
+    { code: "hu", name: "ハンガリー", hues: ["red", "green"] },
+    { code: "ro", name: "ルーマニア", hues: ["blue", "yellow", "red"] },
+    { code: "co", name: "コロンビア", hues: ["yellow", "blue", "red"] },
+    { code: "ar", name: "アルゼンチン", hues: ["blue"] },
+    { code: "vn", name: "ベトナム", hues: ["red", "yellow"] },
+    { code: "bd", name: "バングラデシュ", hues: ["green", "red"] },
+    { code: "kr", name: "韓国", hues: ["red", "blue"] },
+    { code: "cn", name: "中国", hues: ["red"] },
+    { code: "tw", name: "台湾", hues: ["blue", "red"] },
+    { code: "th", name: "タイ", hues: ["red", "blue"] },
+    { code: "id", name: "インドネシア", hues: ["red"] },
+    { code: "ph", name: "フィリピン", hues: ["blue", "red"] },
+    { code: "my", name: "マレーシア", hues: ["blue", "red"] },
+    { code: "sg", name: "シンガポール", hues: ["red"] },
+    { code: "pk", name: "パキスタン", hues: ["green"] },
+    { code: "lk", name: "スリランカ", hues: ["cyan", "orange", "red"] },
+    { code: "mn", name: "モンゴル", hues: ["red", "blue"] },
+    { code: "kz", name: "カザフスタン", hues: ["cyan", "yellow"] },
+    { code: "tr", name: "トルコ", hues: ["red"] },
+    { code: "sa", name: "サウジアラビア", hues: ["green"] },
+    { code: "ae", name: "アラブ首長国連邦", hues: ["red", "green"] },
+    { code: "il", name: "イスラエル", hues: ["blue"] },
+    { code: "ir", name: "イラン", hues: ["green", "red"] },
+    { code: "eg", name: "エジプト", hues: ["red"] },
+    { code: "za", name: "南アフリカ", hues: ["green", "red", "blue"] },
+    { code: "ke", name: "ケニア", hues: ["red", "green"] },
+    { code: "ng", name: "ナイジェリア", hues: ["green"] },
+    { code: "gh", name: "ガーナ", hues: ["red", "yellow", "green"] },
+    { code: "ma", name: "モロッコ", hues: ["red"] },
+    { code: "dz", name: "アルジェリア", hues: ["green", "red"] },
+    { code: "tn", name: "チュニジア", hues: ["red"] },
+    { code: "et", name: "エチオピア", hues: ["green", "yellow", "red"] },
+    { code: "cm", name: "カメルーン", hues: ["cyan", "red", "yellow"] },
+    { code: "sn", name: "セネガル", hues: ["green", "yellow", "red"] },
+    { code: "gb", name: "イギリス", hues: ["blue", "red"] },
+    { code: "pt", name: "ポルトガル", hues: ["green", "red"] },
+    { code: "cz", name: "チェコ", hues: ["blue", "red"] },
+    { code: "is", name: "アイスランド", hues: ["blue", "red"] },
+    { code: "gr", name: "ギリシャ", hues: ["blue"] },
+    { code: "hr", name: "クロアチア", hues: ["red", "blue"] },
+    { code: "rs", name: "セルビア", hues: ["red", "blue"] },
+    { code: "bg", name: "ブルガリア", hues: ["green", "red"] },
+    { code: "sk", name: "スロバキア", hues: ["red", "blue"] },
+    { code: "ee", name: "エストニア", hues: ["blue"] },
+    { code: "lv", name: "ラトビア", hues: ["red"] },
+    { code: "lt", name: "リトアニア", hues: ["yellow", "green", "red"] },
+    { code: "us", name: "アメリカ合衆国", hues: ["blue", "red"] },
+    { code: "mx", name: "メキシコ", hues: ["green", "red"] },
+    { code: "cl", name: "チリ", hues: ["blue", "red"] },
+    { code: "pe", name: "ペルー", hues: ["red"] },
+    { code: "ve", name: "ベネズエラ", hues: ["yellow", "blue", "red"] },
+    { code: "uy", name: "ウルグアイ", hues: ["blue"] },
+    { code: "ec", name: "エクアドル", hues: ["yellow", "blue", "red"] },
+    { code: "bo", name: "ボリビア", hues: ["red", "yellow", "green"] },
+    { code: "cu", name: "キューバ", hues: ["blue", "red"] },
+    { code: "jm", name: "ジャマイカ", hues: ["yellow", "green"] },
+    { code: "au", name: "オーストラリア", hues: ["blue", "red"] },
+    { code: "nz", name: "ニュージーランド", hues: ["red", "blue"] },
+    { code: "fj", name: "フィジー", hues: ["red", "cyan"] },
+    { code: "pg", name: "パプアニューギニア", hues: ["red", "yellow"] },
+    { code: "np", name: "ネパール", hues: ["red"] },
   ];
 
   const imageCache = new Map();
@@ -154,7 +154,35 @@
     return true;
   }
 
-  function findValidPin(imageData, w, h) {
+  function classifyHue(r, g, b) {
+    const rn = r / 255;
+    const gn = g / 255;
+    const bn = b / 255;
+    const mx = Math.max(rn, gn, bn);
+    const mn = Math.min(rn, gn, bn);
+    const df = mx - mn;
+
+    let h = 0;
+    if (df !== 0) {
+      if (mx === rn) {
+        h = (60 * ((gn - bn) / df) + 360) % 360;
+      } else if (mx === gn) {
+        h = (60 * ((bn - rn) / df) + 120) % 360;
+      } else {
+        h = (60 * ((rn - gn) / df) + 240) % 360;
+      }
+    }
+
+    if (h < 15 || h >= 345) return "red";
+    if (h < 40) return "orange";
+    if (h < 70) return "yellow";
+    if (h < 165) return "green";
+    if (h < 205) return "cyan";
+    if (h < 260) return "blue";
+    return "purple";
+  }
+
+  function findValidPin(imageData, w, h, preferredHue = null) {
     const data = imageData.data;
     const margin = 24;
     const step = 10;
@@ -211,9 +239,30 @@
       }
 
       if (buckets.size > 0) {
-        const bucketList = Array.from(buckets.values());
-        const chosenBucket =
-          bucketList[Math.floor(Math.random() * bucketList.length)];
+        const allBuckets = Array.from(buckets.values());
+        let totalValidPoints = 0;
+        for (const bkt of allBuckets) {
+          totalValidPoints += bkt.length;
+        }
+        const minPoints = Math.max(10, Math.floor(totalValidPoints * 0.03));
+        const significantBuckets = allBuckets.filter(
+          (bkt) => bkt.length >= minPoints
+        );
+        const candidateBuckets =
+          significantBuckets.length > 0 ? significantBuckets : allBuckets;
+
+        let pool = candidateBuckets;
+        if (preferredHue) {
+          const matching = candidateBuckets.filter((bkt) => {
+            const sample = bkt[0];
+            return classifyHue(sample.r, sample.g, sample.b) === preferredHue;
+          });
+          if (matching.length > 0) {
+            pool = matching;
+          }
+        }
+
+        const chosenBucket = pool[Math.floor(Math.random() * pool.length)];
         const chosen =
           chosenBucket[Math.floor(Math.random() * chosenBucket.length)];
 
@@ -223,6 +272,7 @@
           px: chosen.px,
           py: chosen.py,
           rgb: { r: chosen.r, g: chosen.g, b: chosen.b },
+          hue: classifyHue(chosen.r, chosen.g, chosen.b),
         };
       }
     }
@@ -235,5 +285,6 @@
   window.FlagColorGame.getFlagSvgUrls = getFlagSvgUrls;
   window.FlagColorGame.loadFlagSvgImage = loadFlagSvgImage;
   window.FlagColorGame.isValidPinColor = isValidPinColor;
+  window.FlagColorGame.classifyHue = classifyHue;
   window.FlagColorGame.findValidPin = findValidPin;
 })();
