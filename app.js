@@ -374,92 +374,41 @@
     };
   }
 
-  function isUsableDummyColor(rgb) {
-    const chroma = Math.max(rgb.r, rgb.g, rgb.b) - Math.min(rgb.r, rgb.g, rgb.b);
-    if (chroma < 25) return false;
-    if (rgb.r >= 225 && rgb.g >= 225 && rgb.b >= 225) return false;
-    if (rgb.r <= 30 && rgb.g <= 30 && rgb.b <= 30) return false;
-    return true;
-  }
-
-  function randomRgbAtDistance(base, minD, maxD) {
-    // Random unit direction on 3D sphere
-    const u = Math.random() * 2 - 1;
-    const phi = Math.random() * Math.PI * 2;
-    const sinTheta = Math.sqrt(1 - u * u);
-    const dx = sinTheta * Math.cos(phi);
-    const dy = sinTheta * Math.sin(phi);
-    const dz = u;
-    const dist = minD + Math.random() * (maxD - minD);
-    return {
-      r: Math.min(255, Math.max(0, Math.round(base.r + dx * dist))),
-      g: Math.min(255, Math.max(0, Math.round(base.g + dy * dist))),
-      b: Math.min(255, Math.max(0, Math.round(base.b + dz * dist))),
-    };
-  }
-
   function generateEasyPalette(targetRgb) {
+    const targetHsv = rgbToHsv(targetRgb.r, targetRgb.g, targetRgb.b);
+    const baseS = Math.min(0.95, Math.max(0.45, targetHsv.s));
+    const baseV = Math.min(0.92, Math.max(0.4, targetHsv.v));
     const palette = [{ ...targetRgb }];
 
-    function isDistinct(cand, minPairDist) {
-      return palette.every((existing) => rgbDistance(existing, cand) >= minPairDist);
-    }
+    for (let k = 1; k < 16; k++) {
+      const hue = (targetHsv.h + k * 22.5) % 360;
+      let best = null;
+      let bestMinDist = -1;
 
-    function addBucket(count, maker, minPairDist) {
-      let added = 0;
-      let attempts = 0;
-      while (added < count && attempts < 500) {
-        attempts++;
-        const cand = maker(attempts);
-        if (!cand) continue;
-        if (!isUsableDummyColor(cand)) continue;
-        if (!isDistinct(cand, minPairDist)) continue;
-        palette.push(cand);
-        added++;
+      for (let attempt = 0; attempt < 30; attempt++) {
+        const s = Math.min(
+          0.98,
+          Math.max(0.35, baseS + (Math.random() * 0.28 - 0.14))
+        );
+        const v = Math.min(
+          0.96,
+          Math.max(0.32, baseV + (Math.random() * 0.28 - 0.14))
+        );
+        const cand = hsvToRgb(hue, s, v);
+        let minDist = Infinity;
+        for (const existing of palette) {
+          const d = rgbDistance(existing, cand);
+          if (d < minDist) minDist = d;
+        }
+        if (minDist > bestMinDist) {
+          bestMinDist = minDist;
+          best = cand;
+        }
+        if (minDist >= 35) break;
       }
-      return added;
-    }
 
-    // 6 near dummies (distance 35..80)
-    addBucket(6, (attempt) => {
-      const minD = attempt > 300 ? 28 : 35;
-      const maxD = attempt > 300 ? 90 : 80;
-      const cand = randomRgbAtDistance(targetRgb, minD, maxD);
-      const d = rgbDistance(cand, targetRgb);
-      return d >= minD && d <= maxD ? cand : null;
-    }, 25);
-
-    // 5 mid dummies (distance 80..140)
-    addBucket(5, (attempt) => {
-      const minD = attempt > 300 ? 70 : 80;
-      const maxD = attempt > 300 ? 155 : 140;
-      const cand = randomRgbAtDistance(targetRgb, minD, maxD);
-      const d = rgbDistance(cand, targetRgb);
-      return d >= minD && d <= maxD ? cand : null;
-    }, 25);
-
-    // 4 distinct-hue chromatic dummies
-    const targetHsv = rgbToHsv(targetRgb.r, targetRgb.g, targetRgb.b);
-    addBucket(4, () => {
-      const offset = 60 + Math.random() * 240; // >= 60 deg away from target hue
-      const h = (targetHsv.h + offset) % 360;
-      const s = 0.55 + Math.random() * 0.4;
-      const v = 0.4 + Math.random() * 0.55;
-      return hsvToRgb(h, s, v);
-    }, 25);
-
-    // Safety top-up to strictly guarantee 16 swatches
-    let safetyAttempts = 0;
-    while (palette.length < 16 && safetyAttempts < 500) {
-      safetyAttempts++;
-      const minPair = safetyAttempts > 250 ? 16 : 25;
-      const cand = hsvToRgb(
-        Math.random() * 360,
-        0.45 + Math.random() * 0.5,
-        0.35 + Math.random() * 0.6
-      );
-      if (isUsableDummyColor(cand) && isDistinct(cand, minPair)) {
-        palette.push(cand);
+      if (best) {
+        palette.push(best);
       }
     }
 
@@ -780,8 +729,8 @@
     const dz = targetRgb.b - guessRgb.b;
     const distance = Math.hypot(dx, dy, dz);
 
-    const dEff = Math.max(0, distance - 12);
-    const sDist = Math.max(0, 1 - Math.pow(dEff / 208, 1.4));
+    const dEff = Math.max(0, distance - 32);
+    const sDist = Math.max(0, 1 - Math.pow(dEff / 188, 1.4));
 
     const normT = Math.hypot(targetRgb.r, targetRgb.g, targetRgb.b);
     const normG = Math.hypot(guessRgb.r, guessRgb.g, guessRgb.b);
@@ -795,10 +744,10 @@
       cosTheta = Math.min(1, Math.max(-1, cosTheta));
     }
     const thetaDeg = Math.acos(cosTheta) * (180 / Math.PI);
-    const thetaEff = Math.max(0, thetaDeg - 4);
-    const sVec = Math.max(0, 1 - Math.pow(thetaEff / 41, 1.5));
+    const thetaEff = Math.max(0, thetaDeg - 9);
+    const sVec = Math.max(0, 1 - Math.pow(thetaEff / 36, 1.5));
 
-    const score = Math.round(5000 * (0.7 * sDist + 0.3 * sVec));
+    const score = Math.round(5000 * (0.6 * sDist + 0.4 * sVec));
     return { distance, sDist, sVec, score };
   }
 
