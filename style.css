@@ -1167,35 +1167,35 @@ body {
 
 /* Evaluation Metrics */
 .eval-metrics {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   background: #1e1e1e;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  padding: 9px 11px;
+  padding: 10px 12px;
 }
 
 .eval-metric-item {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
 }
 
 .eval-metric-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
 }
 
 .eval-metric-label {
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   color: var(--text-secondary);
 }
 
 .eval-metric-val {
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
 }
@@ -1215,8 +1215,16 @@ body {
   transition: width 0.35s ease;
 }
 
-.eval-bar-vec {
-  background: #34d399;
+.eval-bar-hue {
+  background: linear-gradient(90deg, #f472b6, #a78bfa);
+}
+
+.eval-bar-chroma {
+  background: linear-gradient(90deg, #34d399, #22d3ee);
+}
+
+.eval-bar-light {
+  background: linear-gradient(90deg, #9ca3af, #f3f4f6);
 }
 
 .btn-primary:disabled {
@@ -1262,35 +1270,67 @@ body {
   border: 1px solid var(--border-strong);
 }
 
-.cube-card {
+.viz-card {
   background: #1e1e1e;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
-.cube-top-bar {
+.viz-top-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  flex-wrap: wrap;
+}
+
+.viz-tabs {
+  display: inline-flex;
+  background: #141414;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.viz-tab-btn {
+  appearance: none;
+  background: transparent;
+  color: var(--text-secondary);
+  border: none;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.viz-tab-btn:hover {
+  color: var(--text-primary);
+}
+
+.viz-tab-btn.active {
+  background: #2f2f2f;
+  color: #ffffff;
 }
 
 .cube-legend {
   display: flex;
   align-items: center;
-  gap: 12px;
-  font-size: 0.78rem;
+  gap: 10px;
+  font-size: 0.74rem;
   color: var(--text-secondary);
 }
 
 .legend-item {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
 }
 
 .legend-dot {
@@ -1309,47 +1349,185 @@ body {
   transform: rotate(45deg);
   width: 7px;
   height: 7px;
-  border-color: #a3a3a3;
+  border-color: #d4d4d4;
 }
 
-.cube-hint {
-  font-size: 0.72rem;
-  color: var(--text-muted);
+.viz-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.cube-canvas-wrap {
-  width: 100%;
-  background: #151515;
+.rgb-planes-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.rgb-plane-item {
+  background: #141414;
   border: 1px solid var(--border-subtle);
   border-radius: 8px;
   overflow: hidden;
 }
 
-.cube-canvas {
+.rgb-plane-canvas {
   width: 100%;
-  height: 220px;
+  aspect-ratio: 1 / 1;
   display: block;
-  cursor: grab;
-  touch-action: none;
 }
 
-.cube-canvas:active {
-  cursor: grabbing;
+.oklab-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 74px;
+  gap: 10px;
+  align-items: stretch;
 }
 
-.cube-footer {
+.oklab-ab-wrap {
+  background: #141414;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.oklab-ab-canvas {
+  width: 100%;
+  height: 196px;
+  display: block;
+}
+
+.oklab-l-panel {
+  background: #141414;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 7px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.oklab-l-title {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.oklab-l-bar-wrap {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-height: 112px;
+}
+
+.oklab-l-edge {
+  font-size: 0.62rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.oklab-l-track {
+  position: relative;
+  width: 14px;
+  flex: 1;
+  min-height: 82px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: linear-gradient(to top, #000000 0%, #7f7f7f 50%, #ffffff 100%);
+}
+
+.oklab-l-marker {
+  position: absolute;
+  bottom: 50%;
+  transform: translateY(50%);
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 4px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.oklab-l-target {
+  right: 17px;
+  background: #ffffff;
+  color: #111111;
+  border: 1px solid #111111;
+}
+
+.oklab-l-guess {
+  left: 17px;
+  background: #262626;
+  color: #f5f5f5;
+  border: 1px solid #d4d4d4;
+}
+
+.oklab-l-vals {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 0.65rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  line-height: 1.25;
+}
+
+.viz-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 0.84rem;
+  flex-wrap: wrap;
+  font-size: 0.76rem;
   color: var(--text-secondary);
-  padding-top: 2px;
 }
 
-.cube-axes-label {
-  font-size: 0.78rem;
-  color: var(--text-muted);
+.viz-deltas {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.delta-chip {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: #141414;
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+}
+
+.delta-r {
+  color: #fca5a5;
+}
+
+.delta-g {
+  color: #86efac;
+}
+
+.delta-b {
+  color: #93c5fd;
+}
+
+.oklab-gray-note {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  border-radius: 999px;
+  padding: 2px 8px;
 }
 
 .cube-delta-wrap strong {
@@ -1787,12 +1965,12 @@ body {
   }
 
   .eval-metrics {
-    gap: 8px;
-    padding: 5px 8px;
+    gap: 5px;
+    padding: 6px 9px;
   }
 
   .eval-metric-item {
-    gap: 3px;
+    gap: 2px;
   }
 
   .eval-metric-label {
@@ -1800,36 +1978,58 @@ body {
   }
 
   .eval-metric-val {
-    font-size: 0.74rem;
+    font-size: 0.72rem;
   }
 
   .eval-bar-track {
     height: 4px;
   }
 
-  .cube-card {
-    padding: 5px 8px;
-    gap: 3px;
+  .viz-card {
+    padding: 6px 8px;
+    gap: 5px;
+  }
+
+  .viz-tab-btn {
+    padding: 3px 8px;
+    font-size: 0.68rem;
   }
 
   .cube-legend {
-    font-size: 0.7rem;
-  }
-
-  .cube-hint {
-    font-size: 0.66rem;
-  }
-
-  .cube-canvas {
-    height: clamp(90px, 15.5dvh, 122px);
-  }
-
-  .cube-footer {
-    font-size: 0.72rem;
-  }
-
-  .cube-axes-label {
     font-size: 0.68rem;
+    gap: 8px;
+  }
+
+  .rgb-planes-grid {
+    gap: 5px;
+  }
+
+  .oklab-layout {
+    grid-template-columns: minmax(0, 1fr) 64px;
+    gap: 6px;
+  }
+
+  .oklab-ab-canvas {
+    height: clamp(120px, 21dvh, 150px);
+  }
+
+  .oklab-l-panel {
+    padding: 5px 4px;
+    gap: 3px;
+  }
+
+  .oklab-l-track {
+    min-height: 64px;
+  }
+
+  .viz-footer {
+    font-size: 0.68rem;
+    gap: 4px;
+  }
+
+  .delta-chip {
+    font-size: 0.64rem;
+    padding: 1px 5px;
   }
 
   .final-row {

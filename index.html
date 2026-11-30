@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>色GUESSR | RGB Fader Challenge</title>
-  <link rel="stylesheet" href="style.css?v=17" />
+  <link rel="stylesheet" href="style.css?v=18" />
 </head>
 <body>
   <div class="app-shell">
@@ -330,41 +330,99 @@
               </div>
             </div>
 
-            <div class="eval-metrics">
+            <div class="eval-metrics eval-metrics-3">
               <div class="eval-metric-item">
                 <div class="eval-metric-head">
-                  <span class="eval-metric-label">色の近さ（距離評価）</span>
-                  <strong id="eval-dist-pct" class="eval-metric-val">0%</strong>
+                  <span class="eval-metric-label">色相（色味の一致）</span>
+                  <strong id="eval-hue-val" class="eval-metric-val">0 / 2,000 pt</strong>
                 </div>
                 <div class="eval-bar-track">
-                  <div id="eval-dist-bar" class="eval-bar-fill" style="width: 0%;"></div>
+                  <div id="eval-hue-bar" class="eval-bar-fill eval-bar-hue" style="width: 0%;"></div>
                 </div>
               </div>
               <div class="eval-metric-item">
                 <div class="eval-metric-head">
-                  <span class="eval-metric-label">色味の一致（ベクトル評価）</span>
-                  <strong id="eval-vec-pct" class="eval-metric-val">0%</strong>
+                  <span class="eval-metric-label">彩度（鮮やかさ・距離）</span>
+                  <strong id="eval-chroma-val" class="eval-metric-val">0 / 2,000 pt</strong>
                 </div>
                 <div class="eval-bar-track">
-                  <div id="eval-vec-bar" class="eval-bar-fill eval-bar-vec" style="width: 0%;"></div>
+                  <div id="eval-chroma-bar" class="eval-bar-fill eval-bar-chroma" style="width: 0%;"></div>
+                </div>
+              </div>
+              <div class="eval-metric-item">
+                <div class="eval-metric-head">
+                  <span class="eval-metric-label">明度（明るさ）</span>
+                  <strong id="eval-light-val" class="eval-metric-val">0 / 1,000 pt</strong>
+                </div>
+                <div class="eval-bar-track">
+                  <div id="eval-light-bar" class="eval-bar-fill eval-bar-light" style="width: 0%;"></div>
                 </div>
               </div>
             </div>
 
-            <div class="cube-card">
-              <div class="cube-top-bar">
-                <div class="cube-legend">
-                  <span class="legend-item"><span class="legend-dot legend-target"></span>正解</span>
-                  <span class="legend-item"><span class="legend-dot legend-guess"></span>推測</span>
+            <div class="viz-card">
+              <div class="viz-top-bar">
+                <div class="viz-tabs" role="tablist" aria-label="誤差ビジュアライザー切替">
+                  <button type="button" id="tab-rgb-planes" class="viz-tab-btn active" role="tab" aria-selected="true" data-viz-tab="rgb-planes">RGB 3軸平面</button>
+                  <button type="button" id="tab-oklab-map" class="viz-tab-btn" role="tab" aria-selected="false" data-viz-tab="oklab-map">OKLab 採点マップ</button>
                 </div>
-                <span class="cube-hint">ドラッグで回転</span>
+                <div class="cube-legend">
+                  <span class="legend-item"><span class="legend-dot legend-target"></span>T 正解</span>
+                  <span class="legend-item"><span class="legend-dot legend-guess"></span>G 推測</span>
+                </div>
               </div>
-              <div class="cube-canvas-wrap">
-                <canvas id="canvas-cube" width="320" height="220" class="cube-canvas" aria-label="色空間3Dキューブ"></canvas>
+
+              <div id="viz-panel-rgb" class="viz-panel" role="tabpanel" aria-labelledby="tab-rgb-planes">
+                <div class="rgb-planes-grid">
+                  <div class="rgb-plane-item">
+                    <canvas id="canvas-plane-rg" width="160" height="160" class="rgb-plane-canvas" aria-label="R対G 投影平面"></canvas>
+                  </div>
+                  <div class="rgb-plane-item">
+                    <canvas id="canvas-plane-gb" width="160" height="160" class="rgb-plane-canvas" aria-label="G対B 投影平面"></canvas>
+                  </div>
+                  <div class="rgb-plane-item">
+                    <canvas id="canvas-plane-br" width="160" height="160" class="rgb-plane-canvas" aria-label="B対R 投影平面"></canvas>
+                  </div>
+                </div>
+                <div class="viz-footer">
+                  <div class="viz-deltas">
+                    <span id="delta-r" class="delta-chip delta-r">ΔR —</span>
+                    <span id="delta-g" class="delta-chip delta-g">ΔG —</span>
+                    <span id="delta-b" class="delta-chip delta-b">ΔB —</span>
+                  </div>
+                  <span class="cube-delta-wrap">RGB誤差 Δ <strong id="diff-total">0.0</strong></span>
+                </div>
               </div>
-              <div class="cube-footer">
-                <span id="cube-axes-label" class="cube-axes-label">RGB 空間 (0–255)</span>
-                <span class="cube-delta-wrap">誤差距離 Δ <strong id="diff-total">0.0</strong></span>
+
+              <div id="viz-panel-oklab" class="viz-panel hidden" role="tabpanel" aria-labelledby="tab-oklab-map">
+                <div class="oklab-layout">
+                  <div class="oklab-ab-wrap">
+                    <canvas id="canvas-oklab-ab" width="240" height="200" class="oklab-ab-canvas" aria-label="OKLab 色度平面 a-b マップ"></canvas>
+                  </div>
+                  <div class="oklab-l-panel">
+                    <span class="oklab-l-title">明度 L</span>
+                    <div class="oklab-l-bar-wrap">
+                      <span class="oklab-l-edge">100%</span>
+                      <div class="oklab-l-track">
+                        <div id="oklab-l-marker-target" class="oklab-l-marker oklab-l-target" title="正解明度 Lt"><span>T</span></div>
+                        <div id="oklab-l-marker-guess" class="oklab-l-marker oklab-l-guess" title="推測明度 Lg"><span>G</span></div>
+                      </div>
+                      <span class="oklab-l-edge">0%</span>
+                    </div>
+                    <div class="oklab-l-vals">
+                      <span id="oklab-l-target-val">T: —</span>
+                      <span id="oklab-l-guess-val">G: —</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="viz-footer">
+                  <div class="viz-deltas">
+                    <span id="oklab-theta-val" class="delta-chip">角度差 θ —</span>
+                    <span id="oklab-rel-val" class="delta-chip">彩度誤差 r —</span>
+                    <span id="oklab-dl-val" class="delta-chip">ΔL —</span>
+                  </div>
+                  <span id="oklab-gray-note" class="oklab-gray-note hidden">無彩色ペナルティ適用</span>
+                </div>
               </div>
             </div>
 
@@ -399,8 +457,8 @@
     </section>
   </div>
 
-  <script src="flags.js?v=17"></script>
-  <script src="paintings.js?v=17"></script>
-  <script src="app.js?v=17"></script>
+  <script src="flags.js?v=18"></script>
+  <script src="paintings.js?v=18"></script>
+  <script src="app.js?v=18"></script>
 </body>
 </html>

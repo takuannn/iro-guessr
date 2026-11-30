@@ -144,14 +144,31 @@
   const swatchGuess = document.getElementById("swatch-guess");
   const hexTarget = document.getElementById("hex-target");
   const hexGuess = document.getElementById("hex-guess");
-  const evalDistPct = document.getElementById("eval-dist-pct");
-  const evalDistBar = document.getElementById("eval-dist-bar");
-  const evalVecPct = document.getElementById("eval-vec-pct");
-  const evalVecBar = document.getElementById("eval-vec-bar");
-  const canvasCube = document.getElementById("canvas-cube");
-  const cubeCtx = canvasCube.getContext("2d");
-  const cubeAxesLabel = document.getElementById("cube-axes-label");
+  const evalHueVal = document.getElementById("eval-hue-val");
+  const evalHueBar = document.getElementById("eval-hue-bar");
+  const evalChromaVal = document.getElementById("eval-chroma-val");
+  const evalChromaBar = document.getElementById("eval-chroma-bar");
+  const evalLightVal = document.getElementById("eval-light-val");
+  const evalLightBar = document.getElementById("eval-light-bar");
+  const vizTabButtons = Array.from(document.querySelectorAll(".viz-tab-btn"));
+  const vizPanelRgb = document.getElementById("viz-panel-rgb");
+  const vizPanelOklab = document.getElementById("viz-panel-oklab");
+  const canvasPlaneRg = document.getElementById("canvas-plane-rg");
+  const canvasPlaneGb = document.getElementById("canvas-plane-gb");
+  const canvasPlaneBr = document.getElementById("canvas-plane-br");
+  const deltaREl = document.getElementById("delta-r");
+  const deltaGEl = document.getElementById("delta-g");
+  const deltaBEl = document.getElementById("delta-b");
   const diffTotal = document.getElementById("diff-total");
+  const canvasOklabAb = document.getElementById("canvas-oklab-ab");
+  const oklabLMarkerTarget = document.getElementById("oklab-l-marker-target");
+  const oklabLMarkerGuess = document.getElementById("oklab-l-marker-guess");
+  const oklabLTargetVal = document.getElementById("oklab-l-target-val");
+  const oklabLGuessVal = document.getElementById("oklab-l-guess-val");
+  const oklabThetaVal = document.getElementById("oklab-theta-val");
+  const oklabRelVal = document.getElementById("oklab-rel-val");
+  const oklabDlVal = document.getElementById("oklab-dl-val");
+  const oklabGrayNote = document.getElementById("oklab-gray-note");
   const btnNext = document.getElementById("btn-next");
 
   // Final Result
@@ -200,15 +217,8 @@
     timerRafId: null,
     roundDeadline: 0,
     activeDrag: null,
-    lastCubeData: null,
-    cubeView: {
-      yaw: 0.62,
-      pitch: 0.42,
-      dragging: false,
-      lastX: 0,
-      lastY: 0,
-      pointerId: null,
-    },
+    vizTab: "rgb-planes", // "rgb-planes" | "oklab-map"
+    lastVizData: null,
   };
 
   function getActiveModel() {
@@ -723,32 +733,105 @@
     }
   }
 
-  function calculateHybridScore(targetRgb, guessRgb) {
-    const dx = targetRgb.r - guessRgb.r;
-    const dy = targetRgb.g - guessRgb.g;
-    const dz = targetRgb.b - guessRgb.b;
-    const distance = Math.hypot(dx, dy, dz);
+  function rgbToOklab(r, g, b) {
+    const toLinear = (c) => {
+      const v = c / 255;
+      return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    };
+    const lr = toLinear(r);
+    const lg = toLinear(g);
+    const lb = toLinear(b);
 
-    const dEff = Math.max(0, distance - 32);
-    const sDist = Math.max(0, 1 - Math.pow(dEff / 188, 1.4));
+    const l = Math.cbrt(
+      0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb
+    );
+    const m = Math.cbrt(
+      0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb
+    );
+    const s = Math.cbrt(
+      0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb
+    );
 
-    const normT = Math.hypot(targetRgb.r, targetRgb.g, targetRgb.b);
-    const normG = Math.hypot(guessRgb.r, guessRgb.g, guessRgb.b);
-    let cosTheta = 0;
-    if (normT > 0 && normG > 0) {
-      cosTheta =
-        (targetRgb.r * guessRgb.r +
-          targetRgb.g * guessRgb.g +
-          targetRgb.b * guessRgb.b) /
-        (normT * normG);
-      cosTheta = Math.min(1, Math.max(-1, cosTheta));
+    return {
+      L: 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+      a: 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+      b: 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+    };
+  }
+
+  function calculateOklabScore(targetRgb, guessRgb) {
+    const t = rgbToOklab(targetRgb.r, targetRgb.g, targetRgb.b);
+    const g = rgbToOklab(guessRgb.r, guessRgb.g, guessRgb.b);
+    const distance = rgbDistance(targetRgb, guessRgb);
+
+    const Ct = Math.hypot(t.a, t.b);
+    const Cg = Math.hypot(g.a, g.b);
+    const exactRgb =
+      targetRgb.r === guessRgb.r &&
+      targetRgb.g === guessRgb.g &&
+      targetRgb.b === guessRgb.b;
+
+    let thetaDeg = 0;
+    if (Ct > 0 && Cg > 0) {
+      const cosTheta = Math.max(
+        -1,
+        Math.min(1, (t.a * g.a + t.b * g.b) / (Ct * Cg))
+      );
+      thetaDeg = Math.acos(cosTheta) * (180 / Math.PI);
     }
-    const thetaDeg = Math.acos(cosTheta) * (180 / Math.PI);
-    const thetaEff = Math.max(0, thetaDeg - 9);
-    const sVec = Math.max(0, 1 - Math.pow(thetaEff / 36, 1.5));
 
-    const score = Math.round(5000 * (0.6 * sDist + 0.4 * sVec));
-    return { distance, sDist, sVec, score };
+    let wc = 1;
+    let sHue = 0;
+    if (exactRgb || (Ct === 0 && Cg === 0)) {
+      thetaDeg = 0;
+      wc = 1;
+      sHue = 1;
+    } else if (Cg < 0.015) {
+      wc = 0;
+      sHue = 0;
+    } else {
+      wc = Cg >= 0.035 ? 1 : (Cg - 0.015) / 0.02;
+      const thetaEff = Math.max(0, thetaDeg - 8);
+      sHue = wc * Math.max(0, 1 - Math.pow(thetaEff / 82, 1.3));
+    }
+
+    const relErr = Math.hypot(t.a - g.a, t.b - g.b) / Math.max(Ct, 0.04);
+    const rEff = Math.max(0, relErr - 0.12);
+    const sChroma = Math.max(0, 1 - Math.pow(rEff / 0.88, 1.3));
+
+    const dL = Math.abs(t.L - g.L);
+    const dLEff = Math.max(0, dL - 0.03);
+    const sLight = Math.max(0, 1 - Math.pow(dLEff / 0.32, 1.3));
+
+    const scoreHue = Math.round(2000 * sHue);
+    const scoreChroma = Math.round(2000 * sChroma);
+    const scoreLight = Math.round(1000 * sLight);
+    const score = scoreHue + scoreChroma + scoreLight;
+
+    return {
+      distance,
+      scoreHue,
+      scoreChroma,
+      scoreLight,
+      sHue,
+      sChroma,
+      sLight,
+      score,
+      thetaDeg,
+      wc,
+      relErr,
+      dL,
+      Ct,
+      Cg,
+      targetLab: t,
+      guessLab: g,
+      grayPenalty: !exactRgb && Cg < 0.015,
+    };
+  }
+
+  function formatSignedDelta(prefix, value) {
+    const sign = value > 0 ? "+" : value < 0 ? "-" : "";
+    return `${prefix} ${sign}${Math.abs(value)}`;
   }
 
   function finalizeRound(timedOut) {
@@ -770,18 +853,41 @@
       if (state.selectedPaletteIndex === null) {
         unselected = true;
         guessRgb = { r: 0, g: 0, b: 0 };
-        metrics = { distance: 0, sDist: 0, sVec: 0, score: 0 };
+        const tLab = rgbToOklab(
+          targetSnapshot.r,
+          targetSnapshot.g,
+          targetSnapshot.b
+        );
+        metrics = {
+          distance: 0,
+          scoreHue: 0,
+          scoreChroma: 0,
+          scoreLight: 0,
+          sHue: 0,
+          sChroma: 0,
+          sLight: 0,
+          score: 0,
+          thetaDeg: 0,
+          wc: 0,
+          relErr: 0,
+          dL: 0,
+          Ct: Math.hypot(tLab.a, tLab.b),
+          Cg: 0,
+          targetLab: tLab,
+          guessLab: null,
+          grayPenalty: false,
+        };
       } else {
         guessRgb = { ...state.palette[state.selectedPaletteIndex] };
-        metrics = calculateHybridScore(targetSnapshot, guessRgb);
+        metrics = calculateOklabScore(targetSnapshot, guessRgb);
       }
     } else {
       const guessChannelsSnapshot = state.guessChannels.slice();
       guessRgb = model.toRgb(guessChannelsSnapshot);
-      metrics = calculateHybridScore(targetSnapshot, guessRgb);
+      metrics = calculateOklabScore(targetSnapshot, guessRgb);
     }
 
-    const { distance, sDist, sVec, score } = metrics;
+    const { distance, scoreHue, scoreChroma, scoreLight, score } = metrics;
     const isPerfect = !unselected && score === 5000;
 
     state.totalScore += score;
@@ -792,6 +898,9 @@
       guess: unselected ? null : guessRgb,
       unselected,
       score,
+      scoreHue,
+      scoreChroma,
+      scoreLight,
       timedOut,
       isPerfect,
     });
@@ -825,37 +934,53 @@
     if (unselected) {
       swatchGuess.style.backgroundColor = "#1a1a1a";
       hexGuess.textContent = "未選択";
+      deltaREl.textContent = "ΔR —";
+      deltaGEl.textContent = "ΔG —";
+      deltaBEl.textContent = "ΔB —";
       diffTotal.textContent = "—";
+      oklabThetaVal.textContent = "角度差 θ —";
+      oklabRelVal.textContent = "彩度誤差 r —";
+      oklabDlVal.textContent = "ΔL —";
+      oklabGrayNote.classList.add("hidden");
     } else {
       swatchGuess.style.backgroundColor = rgbString(guessRgb);
       hexGuess.textContent = rgbToHex(guessRgb);
+      deltaREl.textContent = formatSignedDelta(
+        "ΔR",
+        guessRgb.r - targetSnapshot.r
+      );
+      deltaGEl.textContent = formatSignedDelta(
+        "ΔG",
+        guessRgb.g - targetSnapshot.g
+      );
+      deltaBEl.textContent = formatSignedDelta(
+        "ΔB",
+        guessRgb.b - targetSnapshot.b
+      );
       diffTotal.textContent = distance.toFixed(1);
+      oklabThetaVal.textContent = `角度差 θ ${metrics.thetaDeg.toFixed(1)}°`;
+      oklabRelVal.textContent = `彩度誤差 r ${(metrics.relErr * 100).toFixed(0)}%`;
+      oklabDlVal.textContent = `ΔL ${(metrics.dL * 100).toFixed(1)}%`;
+      oklabGrayNote.classList.toggle("hidden", !metrics.grayPenalty);
     }
 
-    const distPct = Math.round(sDist * 100);
-    const vecPct = Math.round(sVec * 100);
-    evalDistPct.textContent = `${distPct}%`;
-    evalDistBar.style.width = `${distPct}%`;
-    evalVecPct.textContent = `${vecPct}%`;
-    evalVecBar.style.width = `${vecPct}%`;
+    evalHueVal.textContent = `${scoreHue.toLocaleString()} / 2,000 pt`;
+    evalHueBar.style.width = `${Math.min(100, (scoreHue / 2000) * 100)}%`;
+    evalChromaVal.textContent = `${scoreChroma.toLocaleString()} / 2,000 pt`;
+    evalChromaBar.style.width = `${Math.min(100, (scoreChroma / 2000) * 100)}%`;
+    evalLightVal.textContent = `${scoreLight.toLocaleString()} / 1,000 pt`;
+    evalLightBar.style.width = `${Math.min(100, (scoreLight / 1000) * 100)}%`;
 
-    const targetChannels = model.fromRgb(targetSnapshot);
-    const guessChannels = unselected ? null : model.fromRgb(guessRgb);
-    cubeAxesLabel.textContent = `${model.label} 空間 (0–255)`;
-
-    state.cubeView.yaw = 0.62;
-    state.cubeView.pitch = 0.42;
-    state.lastCubeData = {
-      model,
-      targetChannels,
-      guessChannels,
+    state.lastVizData = {
       targetRgb: targetSnapshot,
       guessRgb: unselected ? null : guessRgb,
       unselected,
+      metrics,
     };
-    drawColorCube();
+
+    setVizTab(state.vizTab);
     requestAnimationFrame(() => {
-      if (state.phase === "round_result") drawColorCube();
+      if (state.phase === "round_result") drawResultVisualizers();
     });
 
     btnNext.textContent =
@@ -1062,257 +1187,513 @@
     });
   });
 
-  function drawColorCube() {
-    if (!state.lastCubeData || !cubeCtx) return;
+  function setVizTab(tab) {
+    state.vizTab = tab === "oklab-map" ? "oklab-map" : "rgb-planes";
+    const isRgb = state.vizTab === "rgb-planes";
 
-    const rect = canvasCube.getBoundingClientRect();
-    const width = rect.width > 0 ? rect.width : 320;
-    const height = rect.height > 0 ? rect.height : 220;
+    vizPanelRgb.classList.toggle("hidden", !isRgb);
+    vizPanelOklab.classList.toggle("hidden", isRgb);
+
+    vizTabButtons.forEach((btn) => {
+      const active = btn.dataset.vizTab === state.vizTab;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
+
+    if (state.phase === "round_result") {
+      drawResultVisualizers();
+      requestAnimationFrame(() => {
+        if (state.phase === "round_result") drawResultVisualizers();
+      });
+    }
+  }
+
+  function drawPlanePointLabel(ctx, text, px, py, plotRight, plotTop) {
+    ctx.font = "700 9px ui-monospace, SFMono-Regular, Menlo, monospace";
+    const offX = px > plotRight - 14 ? -11 : 9;
+    const offY = py < plotTop + 14 ? 11 : -8;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "rgba(15, 15, 15, 0.85)";
+    ctx.fillText(text, px + offX + 1, py + offY + 1);
+    ctx.fillStyle = "#f5f5f5";
+    ctx.fillText(text, px + offX, py + offY);
+  }
+
+  function drawSingleRgbPlane(canvas, cfg, targetRgb, guessRgb, unselected) {
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const size = rect.width > 20 ? rect.width : 150;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const targetPx = Math.round(size * dpr);
+
+    if (canvas.width !== targetPx || canvas.height !== targetPx) {
+      canvas.width = targetPx;
+      canvas.height = targetPx;
+    }
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, size, size);
+
+    const padL = 20;
+    const padR = 10;
+    const padT = 18;
+    const padB = 18;
+    const plotW = Math.max(40, size - padL - padR);
+    const plotH = Math.max(40, size - padT - padB);
+    const plotLeft = padL;
+    const plotTop = padT;
+    const plotRight = padL + plotW;
+    const plotBottom = padT + plotH;
+
+    // Header title
+    ctx.font = "700 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "right";
+    ctx.fillStyle = cfg.xColor;
+    ctx.fillText(cfg.xLabel, size * 0.5 - 6, 9);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#737373";
+    ctx.fillText("×", size * 0.5, 9);
+    ctx.textAlign = "left";
+    ctx.fillStyle = cfg.yColor;
+    ctx.fillText(cfg.yLabel, size * 0.5 + 6, 9);
+
+    // Subtle 2-axis gradient background inside plot area
+    ctx.fillStyle = "#141414";
+    ctx.fillRect(plotLeft, plotTop, plotW, plotH);
+
+    const gradX = ctx.createLinearGradient(plotLeft, 0, plotRight, 0);
+    gradX.addColorStop(0, "rgba(0,0,0,0)");
+    gradX.addColorStop(1, cfg.xFill);
+    ctx.fillStyle = gradX;
+    ctx.fillRect(plotLeft, plotTop, plotW, plotH);
+
+    const gradY = ctx.createLinearGradient(0, plotBottom, 0, plotTop);
+    gradY.addColorStop(0, "rgba(0,0,0,0)");
+    gradY.addColorStop(1, cfg.yFill);
+    ctx.fillStyle = gradY;
+    ctx.fillRect(plotLeft, plotTop, plotW, plotH);
+
+    // Grid lines (0, 128, 255)
+    const toPxX = (val) => plotLeft + (val / 255) * plotW;
+    const toPxY = (val) => plotBottom - (val / 255) * plotH;
+    const midX = toPxX(128);
+    const midY = toPxY(128);
+
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.09)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(midX, plotTop);
+    ctx.lineTo(midX, plotBottom);
+    ctx.moveTo(plotLeft, midY);
+    ctx.lineTo(plotRight, midY);
+    ctx.stroke();
+
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+    ctx.strokeRect(plotLeft, plotTop, plotW, plotH);
+
+    // Gray axis diagonal (X == Y)
+    ctx.save();
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = "rgba(212, 212, 212, 0.55)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(plotLeft, plotBottom);
+    ctx.lineTo(plotRight, plotTop);
+    ctx.stroke();
+    ctx.restore();
+
+    // Axis ticks (0, 128, 255)
+    ctx.font = "500 8px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillStyle = "#8a8a8a";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillText("255", plotLeft - 3, plotTop + 3);
+    ctx.fillText("128", plotLeft - 3, midY);
+    ctx.fillText("0", plotLeft - 3, plotBottom - 2);
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillText("0", plotLeft + 2, plotBottom + 3);
+    ctx.fillText("128", midX, plotBottom + 3);
+    ctx.fillText("255", plotRight - 4, plotBottom + 3);
+
+    const txVal = targetRgb[cfg.xKey];
+    const tyVal = targetRgb[cfg.yKey];
+    const tx = toPxX(txVal);
+    const ty = toPxY(tyVal);
+
+    if (!unselected && guessRgb) {
+      const gxVal = guessRgb[cfg.xKey];
+      const gyVal = guessRgb[cfg.yKey];
+      const gx = toPxX(gxVal);
+      const gy = toPxY(gyVal);
+
+      // Axis projection guides
+      ctx.save();
+      ctx.setLineDash([2, 2]);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(tx, plotBottom);
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(plotLeft, ty);
+      ctx.moveTo(gx, gy);
+      ctx.lineTo(gx, plotBottom);
+      ctx.moveTo(gx, gy);
+      ctx.lineTo(plotLeft, gy);
+      ctx.stroke();
+      ctx.restore();
+
+      // Error vector line (Guess -> Target)
+      const dx = tx - gx;
+      const dy = ty - gy;
+      const distPx = Math.hypot(dx, dy);
+      if (distPx > 2) {
+        ctx.save();
+        ctx.setLineDash([3, 2]);
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.8)";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(gx, gy);
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
+        ctx.restore();
+
+        if (distPx > 12) {
+          const ang = Math.atan2(dy, dx);
+          const headLen = 5.5;
+          ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+          ctx.beginPath();
+          ctx.moveTo(tx - Math.cos(ang) * 5, ty - Math.sin(ang) * 5);
+          ctx.lineTo(
+            tx - Math.cos(ang) * (5 + headLen) + Math.sin(ang) * 3,
+            ty - Math.sin(ang) * (5 + headLen) - Math.cos(ang) * 3
+          );
+          ctx.lineTo(
+            tx - Math.cos(ang) * (5 + headLen) - Math.sin(ang) * 3,
+            ty - Math.sin(ang) * (5 + headLen) + Math.cos(ang) * 3
+          );
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      // Guess diamond (G)
+      const r = 5;
+      ctx.beginPath();
+      ctx.moveTo(gx, gy - r);
+      ctx.lineTo(gx + r, gy);
+      ctx.lineTo(gx, gy + r);
+      ctx.lineTo(gx - r, gy);
+      ctx.closePath();
+      ctx.fillStyle = rgbString(guessRgb);
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "#e5e5e5";
+      ctx.stroke();
+      drawPlanePointLabel(ctx, "G", gx, gy, plotRight, plotTop);
+    }
+
+    // Target circle (T)
+    ctx.fillStyle = rgbString(targetRgb);
+    ctx.beginPath();
+    ctx.arc(tx, ty, 5.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#ffffff";
+    ctx.stroke();
+    ctx.lineWidth = 0.8;
+    ctx.strokeStyle = "#111111";
+    ctx.stroke();
+    drawPlanePointLabel(ctx, "T", tx, ty, plotRight, plotTop);
+  }
+
+  function drawRgbPlanes() {
+    if (!state.lastVizData) return;
+    const { targetRgb, guessRgb, unselected } = state.lastVizData;
+    const planes = [
+      {
+        canvas: canvasPlaneRg,
+        xKey: "r",
+        yKey: "g",
+        xLabel: "R",
+        yLabel: "G",
+        xColor: "#f87171",
+        yColor: "#4ade80",
+        xFill: "rgba(239, 68, 68, 0.14)",
+        yFill: "rgba(34, 197, 94, 0.14)",
+      },
+      {
+        canvas: canvasPlaneGb,
+        xKey: "g",
+        yKey: "b",
+        xLabel: "G",
+        yLabel: "B",
+        xColor: "#4ade80",
+        yColor: "#60a5fa",
+        xFill: "rgba(34, 197, 94, 0.14)",
+        yFill: "rgba(59, 130, 246, 0.14)",
+      },
+      {
+        canvas: canvasPlaneBr,
+        xKey: "b",
+        yKey: "r",
+        xLabel: "B",
+        yLabel: "R",
+        xColor: "#60a5fa",
+        yColor: "#f87171",
+        xFill: "rgba(59, 130, 246, 0.14)",
+        yFill: "rgba(239, 68, 68, 0.14)",
+      },
+    ];
+
+    for (const cfg of planes) {
+      drawSingleRgbPlane(cfg.canvas, cfg, targetRgb, guessRgb, unselected);
+    }
+  }
+
+  function drawOklabMap() {
+    if (!state.lastVizData) return;
+    const { targetRgb, guessRgb, unselected, metrics } = state.lastVizData;
+    const { targetLab, guessLab, Ct, Cg } = metrics;
+
+    // Update Lightness (L) vertical bar markers
+    const ltPct = Math.max(0, Math.min(100, targetLab.L * 100));
+    oklabLMarkerTarget.style.bottom = `${ltPct.toFixed(1)}%`;
+    oklabLTargetVal.textContent = `T: ${Math.round(ltPct)}%`;
+
+    if (!unselected && guessLab) {
+      const lgPct = Math.max(0, Math.min(100, guessLab.L * 100));
+      oklabLMarkerGuess.classList.remove("hidden");
+      oklabLMarkerGuess.style.bottom = `${lgPct.toFixed(1)}%`;
+      oklabLGuessVal.textContent = `G: ${Math.round(lgPct)}%`;
+    } else {
+      oklabLMarkerGuess.classList.add("hidden");
+      oklabLGuessVal.textContent = "G: —";
+    }
+
+    if (!canvasOklabAb) return;
+    const ctx = canvasOklabAb.getContext("2d");
+    if (!ctx) return;
+
+    const rect = canvasOklabAb.getBoundingClientRect();
+    const width = rect.width > 20 ? rect.width : 240;
+    const height = rect.height > 20 ? rect.height : 196;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const targetW = Math.round(width * dpr);
     const targetH = Math.round(height * dpr);
 
-    if (canvasCube.width !== targetW || canvasCube.height !== targetH) {
-      canvasCube.width = targetW;
-      canvasCube.height = targetH;
+    if (canvasOklabAb.width !== targetW || canvasOklabAb.height !== targetH) {
+      canvasOklabAb.width = targetW;
+      canvasOklabAb.height = targetH;
     }
 
-    cubeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    cubeCtx.clearRect(0, 0, width, height);
-
-    const { model, targetChannels, guessChannels, targetRgb, guessRgb, unselected } =
-      state.lastCubeData;
-    const { yaw, pitch } = state.cubeView;
-    const cosY = Math.cos(yaw);
-    const sinY = Math.sin(yaw);
-    const cosP = Math.cos(pitch);
-    const sinP = Math.sin(pitch);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
 
     const cx = width * 0.5;
-    const cy = height * 0.52;
-    const scale = Math.min(width, height) * 0.54;
+    const cy = height * 0.5;
+    const radiusPx = Math.max(40, Math.min(width, height) * 0.5 - 24);
+    const maxLabR = Math.min(0.4, Math.max(0.24, Ct * 1.28, Cg * 1.28));
+    const scale = radiusPx / maxLabR;
 
-    function project(ch) {
-      const x = ch[0] / 255 - 0.5;
-      const y = ch[1] / 255 - 0.5;
-      const z = ch[2] / 255 - 0.5;
-      const x1 = x * cosY - z * sinY;
-      const z1 = x * sinY + z * cosY;
-      const y2 = y * cosP - z1 * sinP;
-      const z2 = y * sinP + z1 * cosP;
-      const persp = 2.8 / (2.8 - z2);
-      return {
-        x: cx + x1 * scale * persp,
-        y: cy - y2 * scale * persp,
-        depth: z2,
-      };
+    // Outer subtle radial tint
+    const bgGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, radiusPx);
+    bgGrad.addColorStop(0, "rgba(128, 128, 128, 0.16)");
+    bgGrad.addColorStop(1, "rgba(30, 30, 30, 0.04)");
+    ctx.fillStyle = bgGrad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radiusPx, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Concentric reference rings
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
+    ctx.lineWidth = 1;
+    for (const frac of [0.5, 1]) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, radiusPx * frac, 0, Math.PI * 2);
+      ctx.stroke();
     }
 
-    const corners = [
-      [0, 0, 0],
-      [255, 0, 0],
-      [255, 255, 0],
-      [0, 255, 0],
-      [0, 0, 255],
-      [255, 0, 255],
-      [255, 255, 255],
-      [0, 255, 255],
+    // Gray penalty threshold rings (0.015 zero-score / 0.035 full weight)
+    const zeroRingPx = 0.015 * scale;
+    const rampRingPx = 0.035 * scale;
+    ctx.fillStyle = "rgba(239, 68, 68, 0.12)";
+    ctx.beginPath();
+    ctx.arc(cx, cy, zeroRingPx, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    ctx.setLineDash([2, 2]);
+    ctx.strokeStyle = "rgba(252, 165, 165, 0.45)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, rampRingPx, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Axes (+a right, -a left, +b up, -b down)
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cx - radiusPx, cy);
+    ctx.lineTo(cx + radiusPx, cy);
+    ctx.moveTo(cx, cy - radiusPx);
+    ctx.lineTo(cx, cy + radiusPx);
+    ctx.stroke();
+
+    // Axis hue landmarks
+    const landmarks = [
+      { x: cx + radiusPx + 11, y: cy, color: "#f472b6", text: "+a" },
+      { x: cx - radiusPx - 11, y: cy, color: "#4ade80", text: "-a" },
+      { x: cx, y: cy - radiusPx - 10, color: "#facc15", text: "+b" },
+      { x: cx, y: cy + radiusPx + 11, color: "#60a5fa", text: "-b" },
     ];
-    const projectedCorners = corners.map(project);
-
-    let backIndex = 0;
-    for (let i = 1; i < projectedCorners.length; i++) {
-      if (projectedCorners[i].depth < projectedCorners[backIndex].depth) {
-        backIndex = i;
-      }
+    ctx.font = "700 9px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (const lm of landmarks) {
+      ctx.fillStyle = lm.color;
+      ctx.fillText(lm.text, lm.x, lm.y);
     }
 
-    const edges = [
-      [0, 1], [1, 2], [2, 3], [3, 0],
-      [4, 5], [5, 6], [6, 7], [7, 4],
-      [0, 4], [1, 5], [2, 6], [3, 7],
-    ];
+    // Center GRAY dot & label
+    ctx.fillStyle = "#a3a3a3";
+    ctx.beginPath();
+    ctx.arc(cx, cy, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.font = "700 8px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillStyle = "#a3a3a3";
+    ctx.fillText("GRAY", cx + 14, cy + 9);
 
-    cubeCtx.save();
-    cubeCtx.setLineDash([3, 3]);
-    cubeCtx.strokeStyle = "rgba(255, 255, 255, 0.12)";
-    cubeCtx.lineWidth = 1;
-    for (const [a, b] of edges) {
-      if (a !== backIndex && b !== backIndex) continue;
-      cubeCtx.beginPath();
-      cubeCtx.moveTo(projectedCorners[a].x, projectedCorners[a].y);
-      cubeCtx.lineTo(projectedCorners[b].x, projectedCorners[b].y);
-      cubeCtx.stroke();
-    }
-    cubeCtx.restore();
+    const tx = cx + targetLab.a * scale;
+    const ty = cy - targetLab.b * scale;
+    const gx = !unselected && guessLab ? cx + guessLab.a * scale : null;
+    const gy = !unselected && guessLab ? cy - guessLab.b * scale : null;
 
-    cubeCtx.strokeStyle = "rgba(255, 255, 255, 0.24)";
-    cubeCtx.lineWidth = 1;
-    for (const [a, b] of edges) {
-      if (a === backIndex || b === backIndex) continue;
-      cubeCtx.beginPath();
-      cubeCtx.moveTo(projectedCorners[a].x, projectedCorners[a].y);
-      cubeCtx.lineTo(projectedCorners[b].x, projectedCorners[b].y);
-      cubeCtx.stroke();
-    }
+    // Target chroma dead-zone ring (r = 0.12 * max(Ct, 0.04))
+    const deadZonePx = 0.12 * Math.max(Ct, 0.04) * scale;
+    ctx.save();
+    ctx.setLineDash([2, 2]);
+    ctx.strokeStyle = "rgba(52, 211, 153, 0.55)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(tx, ty, deadZonePx, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
 
-    const originP = projectedCorners[0];
-    const axisEndIndices = [1, 3, 4];
-    cubeCtx.font = "600 11px ui-monospace, SFMono-Regular, Menlo, monospace";
-    cubeCtx.textAlign = "center";
-    cubeCtx.textBaseline = "middle";
+    // Highlighted angle arc theta between target & guess vectors
+    if (
+      !unselected &&
+      guessLab &&
+      Ct > 0.005 &&
+      Cg > 0.005
+    ) {
+      const angT = Math.atan2(-targetLab.b, targetLab.a);
+      const angG = Math.atan2(-guessLab.b, guessLab.a);
+      const deltaAng =
+        ((angG - angT + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
+      const arcRadius = Math.max(
+        14,
+        Math.min(radiusPx * 0.52, Math.min(Ct, Cg) * scale * 0.65)
+      );
 
-    for (let i = 0; i < 3; i++) {
-      const endP = projectedCorners[axisEndIndices[i]];
-      const ch = model.channels[i];
-      cubeCtx.strokeStyle = ch.axisColor;
-      cubeCtx.lineWidth = 2;
-      cubeCtx.beginPath();
-      cubeCtx.moveTo(originP.x, originP.y);
-      cubeCtx.lineTo(endP.x, endP.y);
-      cubeCtx.stroke();
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, arcRadius, angT, angT + deltaAng, deltaAng < 0);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(167, 139, 250, 0.2)";
+      ctx.fill();
 
-      const dx = endP.x - originP.x;
-      const dy = endP.y - originP.y;
-      const len = Math.hypot(dx, dy) || 1;
-      const labelOffX = height < 160 ? 13 : 16;
-      const labelOffY = height < 160 ? 10 : 13;
-      const lx = endP.x + (dx / len) * labelOffX;
-      const ly = endP.y + (dy / len) * labelOffY;
-      cubeCtx.fillStyle = ch.axisColor;
-      cubeCtx.fillText("255", lx, ly);
-    }
-
-    cubeCtx.fillStyle = "#8a8a8a";
-    cubeCtx.font = "500 10px ui-monospace, SFMono-Regular, Menlo, monospace";
-    cubeCtx.fillText("0", originP.x - 8, originP.y + 10);
-
-    const tPoint = project(targetChannels);
-    const tFloor = project([targetChannels[0], 0, targetChannels[2]]);
-    const gPoint = !unselected && guessChannels ? project(guessChannels) : null;
-    const gFloor =
-      !unselected && guessChannels
-        ? project([guessChannels[0], 0, guessChannels[2]])
-        : null;
-
-    cubeCtx.save();
-    cubeCtx.setLineDash([2, 3]);
-    cubeCtx.strokeStyle = "rgba(255, 255, 255, 0.22)";
-    cubeCtx.lineWidth = 1;
-    cubeCtx.beginPath();
-    cubeCtx.moveTo(tPoint.x, tPoint.y);
-    cubeCtx.lineTo(tFloor.x, tFloor.y);
-    if (gPoint && gFloor) {
-      cubeCtx.moveTo(gPoint.x, gPoint.y);
-      cubeCtx.lineTo(gFloor.x, gFloor.y);
-    }
-    cubeCtx.stroke();
-    cubeCtx.restore();
-
-    const floorPts = gFloor ? [tFloor, gFloor] : [tFloor];
-    for (const fp of floorPts) {
-      cubeCtx.fillStyle = "rgba(255, 255, 255, 0.3)";
-      cubeCtx.beginPath();
-      cubeCtx.arc(fp.x, fp.y, 2.5, 0, Math.PI * 2);
-      cubeCtx.fill();
+      ctx.beginPath();
+      ctx.arc(cx, cy, arcRadius, angT, angT + deltaAng, deltaAng < 0);
+      ctx.strokeStyle = "rgba(196, 181, 253, 0.85)";
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.restore();
     }
 
-    if (gPoint) {
-      cubeCtx.save();
-      cubeCtx.setLineDash([4, 3]);
-      cubeCtx.strokeStyle = "rgba(255, 255, 255, 0.72)";
-      cubeCtx.lineWidth = 1.6;
-      cubeCtx.beginPath();
-      cubeCtx.moveTo(tPoint.x, tPoint.y);
-      cubeCtx.lineTo(gPoint.x, gPoint.y);
-      cubeCtx.stroke();
-      cubeCtx.restore();
+    // Solid vector to Target
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(tx, ty);
+    ctx.stroke();
+
+    // Dashed vector to Guess
+    if (gx !== null && gy !== null) {
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = "#d4d4d4";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(gx, gy);
+      ctx.stroke();
+      ctx.restore();
+
+      // Guess diamond
+      const r = 5;
+      ctx.beginPath();
+      ctx.moveTo(gx, gy - r);
+      ctx.lineTo(gx + r, gy);
+      ctx.lineTo(gx, gy + r);
+      ctx.lineTo(gx - r, gy);
+      ctx.closePath();
+      ctx.fillStyle = rgbString(guessRgb);
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = "#e5e5e5";
+      ctx.stroke();
+
+      ctx.font = "700 9px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#f5f5f5";
+      ctx.fillText("G", gx + 9, gy - 8);
     }
 
-    const markers = [{ kind: "target", point: tPoint, color: rgbString(targetRgb) }];
-    if (gPoint && guessRgb) {
-      markers.push({ kind: "guess", point: gPoint, color: rgbString(guessRgb) });
-    }
-    markers.sort((a, b) => a.point.depth - b.point.depth);
+    // Target circle
+    ctx.fillStyle = rgbString(targetRgb);
+    ctx.beginPath();
+    ctx.arc(tx, ty, 5.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#ffffff";
+    ctx.stroke();
+    ctx.lineWidth = 0.8;
+    ctx.strokeStyle = "#111111";
+    ctx.stroke();
 
-    for (const marker of markers) {
-      const { x, y } = marker.point;
-      if (marker.kind === "target") {
-        cubeCtx.fillStyle = marker.color;
-        cubeCtx.beginPath();
-        cubeCtx.arc(x, y, 4.5, 0, Math.PI * 2);
-        cubeCtx.fill();
-        cubeCtx.lineWidth = 1.8;
-        cubeCtx.strokeStyle = "#ffffff";
-        cubeCtx.stroke();
-        cubeCtx.lineWidth = 0.8;
-        cubeCtx.strokeStyle = "#111111";
-        cubeCtx.stroke();
-      } else {
-        const r = 4.8;
-        cubeCtx.beginPath();
-        cubeCtx.moveTo(x, y - r);
-        cubeCtx.lineTo(x + r, y);
-        cubeCtx.lineTo(x, y + r);
-        cubeCtx.lineTo(x - r, y);
-        cubeCtx.closePath();
-        cubeCtx.fillStyle = marker.color;
-        cubeCtx.fill();
-        cubeCtx.lineWidth = 1.6;
-        cubeCtx.strokeStyle = "#d4d4d4";
-        cubeCtx.stroke();
-      }
+    ctx.font = "700 9px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText("T", tx + 9, ty - 8);
+  }
+
+  function drawResultVisualizers() {
+    if (!state.lastVizData) return;
+    if (state.vizTab === "oklab-map") {
+      drawOklabMap();
+    } else {
+      drawRgbPlanes();
     }
   }
 
-  canvasCube.addEventListener("pointerdown", (e) => {
-    if (state.phase !== "round_result") return;
-    e.preventDefault();
-    state.cubeView.dragging = true;
-    state.cubeView.lastX = e.clientX;
-    state.cubeView.lastY = e.clientY;
-    state.cubeView.pointerId = e.pointerId;
-    canvasCube.setPointerCapture(e.pointerId);
+  vizTabButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setVizTab(btn.dataset.vizTab);
+    });
   });
-
-  canvasCube.addEventListener("pointermove", (e) => {
-    if (
-      !state.cubeView.dragging ||
-      state.cubeView.pointerId !== e.pointerId
-    ) {
-      return;
-    }
-    const dx = e.clientX - state.cubeView.lastX;
-    const dy = e.clientY - state.cubeView.lastY;
-    state.cubeView.lastX = e.clientX;
-    state.cubeView.lastY = e.clientY;
-    state.cubeView.yaw += dx * 0.012;
-    state.cubeView.pitch = Math.max(
-      -1.35,
-      Math.min(1.35, state.cubeView.pitch + dy * 0.012)
-    );
-    drawColorCube();
-  });
-
-  function endCubeDrag(e) {
-    if (
-      state.cubeView.dragging &&
-      state.cubeView.pointerId === e.pointerId
-    ) {
-      if (canvasCube.hasPointerCapture(e.pointerId)) {
-        canvasCube.releasePointerCapture(e.pointerId);
-      }
-      state.cubeView.dragging = false;
-      state.cubeView.pointerId = null;
-    }
-  }
-
-  canvasCube.addEventListener("pointerup", endCubeDrag);
-  canvasCube.addEventListener("pointercancel", endCubeDrag);
 
   window.addEventListener("resize", () => {
     if (state.phase === "round_result") {
-      drawColorCube();
+      drawResultVisualizers();
     }
   });
 
@@ -1370,6 +1751,11 @@
 
   btnHome.addEventListener("click", goToHome);
   btnPlayHome.addEventListener("click", goToHome);
+
+  // Export OKLab scoring utilities for automated tests
+  window.FlagColorGame = window.FlagColorGame || {};
+  window.FlagColorGame.rgbToOklab = rgbToOklab;
+  window.FlagColorGame.calculateOklabScore = calculateOklabScore;
 
   // Initialize UI with stored color model
   applyColorModelUI();
