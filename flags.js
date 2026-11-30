@@ -86,9 +86,15 @@
 
   const imageCache = new Map();
 
+  function getLocalFlagUrl(code) {
+    const cc = String(code).toLowerCase();
+    return `assets/flags/${cc}.svg`;
+  }
+
   function getFlagSvgUrls(code) {
     const cc = String(code).toLowerCase();
     return [
+      getLocalFlagUrl(cc),
       `https://cdn.jsdelivr.net/npm/flag-icons@7.6.0/flags/4x3/${cc}.svg`,
       `https://flagcdn.com/${cc}.svg`,
     ];
@@ -118,7 +124,8 @@
 
     for (const url of urls) {
       try {
-        const res = await fetch(url, { mode: "cors" });
+        const isExternal = /^https?:\/\//i.test(url);
+        const res = isExternal ? await fetch(url, { mode: "cors" }) : await fetch(url);
         if (!res.ok) {
           throw new Error(`HTTP ${res.status} for ${url}`);
         }
