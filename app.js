@@ -360,45 +360,177 @@
     };
   }
 
+  function oklabToRgb(L, a, b) {
+    const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+    const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+    const s_ = L - 0.0894841775 * a - 1.291485548 * b;
+
+    const l = l_ * l_ * l_;
+    const m = m_ * m_ * m_;
+    const s = s_ * s_ * s_;
+
+    const lr = 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
+    const lg = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
+    const lb = -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s;
+
+    if (lr < 0 || lr > 1 || lg < 0 || lg > 1 || lb < 0 || lb > 1) {
+      return null;
+    }
+
+    const toSrgb = (v) =>
+      v <= 0.0031308
+        ? Math.round(v * 12.92 * 255)
+        : Math.round((1.055 * Math.pow(v, 1 / 2.4) - 0.055) * 255);
+
+    return {
+      r: Math.min(255, Math.max(0, toSrgb(lr))),
+      g: Math.min(255, Math.max(0, toSrgb(lg))),
+      b: Math.min(255, Math.max(0, toSrgb(lb))),
+    };
+  }
+
+  function oklabDeltaE(lab1, lab2) {
+    return Math.hypot(lab1.L - lab2.L, lab1.a - lab2.a, lab1.b - lab2.b);
+  }
+
+  function sampleOklabCandidate(tLab, Ct, tAngle, catKind, dMin, dMax, maxAbsDL) {
+    if (catKind === "far" && Math.random() < 0.65) {
+      return {
+        r: Math.floor(Math.random() * 256),
+        g: Math.floor(Math.random() * 256),
+        b: Math.floor(Math.random() * 256),
+      };
+    }
+
+    if (Math.random() < 0.72) {
+      const angSpan =
+        catKind === "near"
+          ? 0.22 + Math.random() * 1.15
+          : catKind === "mid"
+          ? 0.35 + Math.random() * 1.75
+          : 1.05 + Math.random() * (Math.PI - 1.05);
+      const sign = Math.random() < 0.5 ? 1 : -1;
+      const ang = tAngle + sign * angSpan;
+      const candL = Math.min(
+        0.92,
+        Math.max(0.15, tLab.L + (Math.random() * 2 - 1) * maxAbsDL)
+      );
+      const baseC = Math.max(0.05, Ct);
+      const candC = Math.min(
+        0.34,
+        Math.max(0.025, baseC * (0.45 + Math.random() * 0.85))
+      );
+      const rgb = oklabToRgb(candL, candC * Math.cos(ang), candC * Math.sin(ang));
+      if (rgb) return rgb;
+    }
+
+    const rTarget = Math.min(0.4, dMin + Math.random() * Math.max(0.04, dMax - dMin));
+    const phi = Math.random() * Math.PI * 2;
+    const dL = (Math.random() * 2 - 1) * maxAbsDL;
+    const abR = Math.sqrt(Math.max(0, rTarget * rTarget - dL * dL));
+    const rgb = oklabToRgb(
+      Math.min(0.92, Math.max(0.15, tLab.L + dL)),
+      tLab.a + abR * Math.cos(phi),
+      tLab.b + abR * Math.sin(phi)
+    );
+    if (rgb) return rgb;
+
+    return {
+      r: Math.floor(Math.random() * 256),
+      g: Math.floor(Math.random() * 256),
+      b: Math.floor(Math.random() * 256),
+    };
+  }
+
   function generateEasyPalette(targetRgb) {
-    const targetHsv = rgbToHsv(targetRgb.r, targetRgb.g, targetRgb.b);
-    const baseS = Math.min(0.95, Math.max(0.45, targetHsv.s));
-    const baseV = Math.min(0.92, Math.max(0.4, targetHsv.v));
-    const palette = [{ ...targetRgb }];
+    const tLab = rgbToOklab(targetRgb.r, targetRgb.g, targetRgb.b);
+    const Ct = Math.hypot(tLab.a, tLab.b);
+    const tAngle = Math.atan2(tLab.b, tLab.a);
+    const baseGap = 0.065;
+    const initialMinGap = tLab.L < 0.35 || tLab.b < -0.05 ? baseGap * 1.25 : baseGap;
 
-    for (let k = 1; k < 16; k++) {
-      const hue = (targetHsv.h + k * 22.5) % 360;
-      let best = null;
-      let bestMinDist = -1;
+    const entries = [{ rgb: { ...targetRgb }, lab: tLab }];
 
-      for (let attempt = 0; attempt < 30; attempt++) {
-        const s = Math.min(
-          0.98,
-          Math.max(0.35, baseS + (Math.random() * 0.28 - 0.14))
-        );
-        const v = Math.min(
-          0.96,
-          Math.max(0.32, baseV + (Math.random() * 0.28 - 0.14))
-        );
-        const cand = hsvToRgb(hue, s, v);
-        let minDist = Infinity;
-        for (const existing of palette) {
-          const d = rgbDistance(existing, cand);
-          if (d < minDist) minDist = d;
+    function fillCategory(countNeeded, catKind, getBounds) {
+      let added = 0;
+      let currentMinGap = initialMinGap;
+      for (let relax = 0; relax < 8 && added < countNeeded; relax++) {
+        const bounds = getBounds(currentMinGap, relax);
+        for (let attempt = 0; attempt < 500 && added < countNeeded; attempt++) {
+          const candRgb = sampleOklabCandidate(
+            tLab,
+            Ct,
+            tAngle,
+            catKind,
+            bounds.dMin,
+            bounds.dMax,
+            bounds.maxAbsDL
+          );
+          const candLab = rgbToOklab(candRgb.r, candRgb.g, candRgb.b);
+          const candC = Math.hypot(candLab.a, candLab.b);
+          if (candC < 0.025 || candLab.L < 0.15 || candLab.L > 0.92) continue;
+          if (Math.abs(candLab.L - tLab.L) > bounds.maxAbsDL) continue;
+
+          const dTarget = oklabDeltaE(candLab, tLab);
+          if (dTarget < bounds.dMin || dTarget > bounds.dMax) continue;
+
+          let distinct = true;
+          for (const existing of entries) {
+            if (oklabDeltaE(candLab, existing.lab) < currentMinGap) {
+              distinct = false;
+              break;
+            }
+          }
+          if (!distinct) continue;
+
+          entries.push({ rgb: candRgb, lab: candLab });
+          added++;
         }
-        if (minDist > bestMinDist) {
-          bestMinDist = minDist;
-          best = cand;
-        }
-        if (minDist >= 35) break;
+        currentMinGap *= 0.85;
       }
+      return added;
+    }
 
-      if (best) {
-        palette.push(best);
+    // Category 1: 同明度・近傍ダミー (6色)
+    fillCategory(6, "near", (gap, relax) => ({
+      dMin: gap,
+      dMax: Math.max(gap * 2.2, gap * (2.2 + relax * 0.25)),
+      maxAbsDL: 0.07 + relax * 0.015,
+    }));
+
+    // Category 2: 中距離の類似色ダミー (5色)
+    fillCategory(5, "mid", (gap, relax) => ({
+      dMin: gap * 1.8,
+      dMax: 0.26 + relax * 0.03,
+      maxAbsDL: 0.28 + relax * 0.05,
+    }));
+
+    // Category 3: 別系統の色ダミー (4色)
+    fillCategory(4, "far", (_gap, relax) => ({
+      dMin: Math.max(0.14, 0.22 - relax * 0.02),
+      dMax: 1.0,
+      maxAbsDL: 0.2 + relax * 0.05,
+    }));
+
+    // Safety net to ensure exact count of 16
+    let guard = 0;
+    let fallbackGap = initialMinGap * 0.5;
+    while (entries.length < 16 && guard < 2000) {
+      guard++;
+      if (guard % 300 === 0) fallbackGap *= 0.8;
+      const candRgb = {
+        r: Math.floor(Math.random() * 256),
+        g: Math.floor(Math.random() * 256),
+        b: Math.floor(Math.random() * 256),
+      };
+      const candLab = rgbToOklab(candRgb.r, candRgb.g, candRgb.b);
+      if (Math.hypot(candLab.a, candLab.b) < 0.02) continue;
+      if (entries.every((e) => oklabDeltaE(candLab, e.lab) >= fallbackGap)) {
+        entries.push({ rgb: candRgb, lab: candLab });
       }
     }
 
-    return shuffleArray(palette);
+    return shuffleArray(entries.map((e) => e.rgb));
   }
 
   function formatRgbLabel(rgb) {
@@ -786,6 +918,11 @@
       targetRgb.g === guessRgb.g &&
       targetRgb.b === guessRgb.b;
 
+    const darkFactor = Math.max(0, Math.min(1, (0.35 - t.L) / 0.2));
+    const hueDeadzone = 8 + 6 * darkFactor;
+    const chromaFloor = 0.04 + 0.02 * darkFactor;
+    const chromaRatio = Cg / Math.max(Ct, 0.001);
+
     let thetaDeg = 0;
     if (Ct > 0 && Cg > 0) {
       const cosTheta = Math.max(
@@ -801,18 +938,22 @@
       thetaDeg = 0;
       wc = 1;
       sHue = 1;
-    } else if (Cg < 0.015) {
+    } else if (chromaRatio <= 0.25 || Cg < 0.012) {
       wc = 0;
       sHue = 0;
     } else {
-      wc = Cg >= 0.035 ? 1 : (Cg - 0.015) / 0.02;
-      const thetaEff = Math.max(0, thetaDeg - 8);
-      sHue = wc * Math.max(0, 1 - Math.pow(thetaEff / 82, 1.3));
+      wc = chromaRatio >= 0.6 ? 1 : (chromaRatio - 0.25) / 0.35;
+      const thetaEff = Math.max(0, thetaDeg - hueDeadzone);
+      sHue =
+        wc *
+        Math.max(0, 1 - Math.pow(thetaEff / (90 - hueDeadzone), 1.3));
     }
 
-    const relErr = Math.hypot(t.a - g.a, t.b - g.b) / Math.max(Ct, 0.04);
+    const relErr =
+      Math.hypot(t.a - g.a, t.b - g.b) / Math.max(Ct, chromaFloor);
+    const rMax = Cg > Ct ? 1.8 : 1.0;
     const rEff = Math.max(0, relErr - 0.12);
-    const sChroma = Math.max(0, 1 - Math.pow(rEff / 0.88, 1.3));
+    const sChroma = Math.max(0, 1 - Math.pow(rEff / (rMax - 0.12), 1.3));
 
     const dL = Math.abs(t.L - g.L);
     const dLEff = Math.max(0, dL - 0.03);
@@ -838,9 +979,11 @@
       dL,
       Ct,
       Cg,
+      darkFactor,
+      chromaRatio,
       targetLab: t,
       guessLab: g,
-      grayPenalty: !exactRgb && Cg < 0.015,
+      grayPenalty: !exactRgb && (chromaRatio <= 0.25 || Cg < 0.012),
     };
   }
 
@@ -1269,10 +1412,11 @@
   btnHome.addEventListener("click", goToHome);
   btnPlayHome.addEventListener("click", goToHome);
 
-  // Export OKLab scoring utilities for automated tests
+  // Export OKLab scoring & palette utilities for automated tests
   window.FlagColorGame = window.FlagColorGame || {};
   window.FlagColorGame.rgbToOklab = rgbToOklab;
   window.FlagColorGame.calculateOklabScore = calculateOklabScore;
+  window.FlagColorGame.generateEasyPalette = generateEasyPalette;
 
   // Initialize UI with stored color model
   applyColorModelUI();
