@@ -132,6 +132,136 @@
         { x: 0.5967, y: 0.2918 },
       ],
     },
+    {
+      id: "water-lilies",
+      title: "睡蓮",
+      artist: "クロード・モネ",
+      localUrl: "assets/paintings/water-lilies.jpg",
+      remoteUrl:
+        "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/Claude_Monet_-_Water_Lilies_-_Google_Art_Project.jpg/960px-Claude_Monet_-_Water_Lilies_-_Google_Art_Project.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      pins: [
+        { x: 0.6263, y: 0.9156 },
+        { x: 0.2589, y: 0.9156 },
+        { x: 0.4426, y: 0.88 },
+      ],
+    },
+    {
+      id: "woman-with-parasol",
+      title: "日傘をさす女",
+      artist: "クロード・モネ",
+      localUrl: "assets/paintings/woman-with-parasol.jpg",
+      remoteUrl:
+        "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Claude_Monet_-_Woman_with_a_Parasol_-_Madame_Monet_and_Her_Son_-_Google_Art_Project.jpg/960px-Claude_Monet_-_Woman_with_a_Parasol_-_Madame_Monet_and_Her_Son_-_Google_Art_Project.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      pins: [
+        { x: 0.721, y: 0.1533 },
+        { x: 0.3895, y: 0.5089 },
+        { x: 0.6989, y: 0.74 },
+      ],
+    },
+    {
+      id: "cafe-terrace",
+      title: "夜のカフェテラス",
+      artist: "フィンセント・ファン・ゴッホ",
+      localUrl: "assets/paintings/cafe-terrace.jpg",
+      remoteUrl:
+        "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Van_Gogh_-_Terrace_of_a_Caf%C3%A9_at_Night_%28Place_du_Forum%29_1888.jpg/960px-Van_Gogh_-_Terrace_of_a_Caf%C3%A9_at_Night_%28Place_du_Forum%29_1888.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      pins: [
+        { x: 0.5679, y: 0.1178 },
+        { x: 0.3241, y: 0.3133 },
+        { x: 0.3241, y: 0.5444 },
+      ],
+    },
+    {
+      id: "almond-blossom",
+      title: "アーモンドの花",
+      artist: "フィンセント・ファン・ゴッホ",
+      localUrl: "assets/paintings/almond-blossom.jpg",
+      remoteUrl:
+        "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Vincent_van_Gogh_-_Almond_blossom_-_Google_Art_Project.jpg/960px-Vincent_van_Gogh_-_Almond_blossom_-_Google_Art_Project.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      pins: [
+        { x: 0.8912, y: 0.1156 },
+        { x: 0.1895, y: 0.8089 },
+        { x: 0.7088, y: 0.9156 },
+      ],
+    },
+    {
+      id: "red-fuji",
+      title: "富嶽三十六景 凱風快晴（赤富士）",
+      artist: "葛飾北斎",
+      localUrl: "assets/paintings/red-fuji.jpg",
+      remoteUrl:
+        "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Hokusai-Red-Fuji.jpg/960px-Hokusai-Red-Fuji.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      pins: [
+        { x: 0.56, y: 0.4938 },
+        { x: 0.8133, y: 0.1185 },
+        { x: 0.6267, y: 0.7901 },
+      ],
+    },
+    {
+      id: "boating-party",
+      title: "舟遊びをする人々の昼食",
+      artist: "ピエール＝オーギュスト・ルノワール",
+      localUrl: "assets/paintings/boating-party.jpg",
+      remoteUrl:
+        "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/Pierre-Auguste_Renoir_-_Luncheon_of_the_Boating_Party_-_Google_Art_Project.jpg/960px-Pierre-Auguste_Renoir_-_Luncheon_of_the_Boating_Party_-_Google_Art_Project.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      pins: [
+        { x: 0.0867, y: 0.1171 },
+        { x: 0.86, y: 0.4775 },
+        { x: 0.7933, y: 0.3153 },
+      ],
+    },
+    {
+      id: "the-dream",
+      title: "夢",
+      artist: "アンリ・ルソー",
+      localUrl: "assets/paintings/the-dream.jpg",
+      remoteUrl:
+        "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Henri_Rousseau_-_Le_R%C3%AAve_-_Google_Art_Project.jpg/960px-Henri_Rousseau_-_Le_R%C3%AAve_-_Google_Art_Project.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      pins: [
+        { x: 0.1617, y: 0.5892 },
+        { x: 0.0683, y: 0.4132 },
+        { x: 0.1483, y: 0.198 },
+      ],
+    },
+    {
+      id: "liberty-leading",
+      title: "民衆を導く自由の女神",
+      artist: "ウジェーヌ・ドラクロワ",
+      localUrl: "assets/paintings/liberty-leading.jpg",
+      remoteUrl:
+        "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Eug%C3%A8ne_Delacroix_-_Le_28_Juillet._La_Libert%C3%A9_guidant_le_peuple.jpg/960px-Eug%C3%A8ne_Delacroix_-_Le_28_Juillet._La_Libert%C3%A9_guidant_le_peuple.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      pins: [
+        { x: 0.4207, y: 0.1511 },
+        { x: 0.549, y: 0.3822 },
+        { x: 0.1497, y: 0.8444 },
+      ],
+    },
+    {
+      id: "apples-and-oranges",
+      title: "リンゴとオレンジのある静物",
+      artist: "ポール・セザンヌ",
+      localUrl: "assets/paintings/apples-and-oranges.jpg",
+      remoteUrl:
+        "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9b/Pommes_et_oranges_-_Paul_C%C3%A9zanne.jpg/960px-Pommes_et_oranges_-_Paul_C%C3%A9zanne.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      pins: [
+        { x: 0.5256, y: 0.2044 },
+        { x: 0.7577, y: 0.3822 },
+        { x: 0.471, y: 0.5067 },
+      ],
+    },
+    {
+      id: "ophelia",
+      title: "オフィーリア",
+      artist: "ジョン・エヴァレット・ミレー",
+      localUrl: "assets/paintings/ophelia.jpg",
+      remoteUrl:
+        "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/John_Everett_Millais_-_Ophelia_-_Google_Art_Project.jpg/960px-John_Everett_Millais_-_Ophelia_-_Google_Art_Project.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      pins: [
+        { x: 0.5883, y: 0.8848 },
+        { x: 0.2683, y: 0.6103 },
+        { x: 0.3083, y: 0.8064 },
+      ],
+    },
   ];
 
   const paintingCache = new Map();
