@@ -1,9 +1,35 @@
 (function () {
   "use strict";
 
-  const TOTAL_ROUNDS = 5;
-  const ROUND_SECONDS = 30;
-  const ROUND_MS = ROUND_SECONDS * 1000;
+  const GENRE_CONFIG = {
+    flags: {
+      id: "flags",
+      label: "国旗モード",
+      shortLabel: "国旗",
+      totalRounds: 5,
+      roundSeconds: 30,
+      warnSeconds: 10,
+      dangerSeconds: 5,
+      maxScore: 25000,
+    },
+    paintings: {
+      id: "paintings",
+      label: "名画モード",
+      shortLabel: "名画",
+      totalRounds: 3,
+      roundSeconds: 60,
+      warnSeconds: 15,
+      dangerSeconds: 5,
+      maxScore: 15000,
+    },
+  };
+
+  const MODE_LABELS = {
+    easy: { full: "イージーモード", short: "イージー" },
+    normal: { full: "ノーマルモード", short: "ノーマル" },
+    hard: { full: "ハードモード", short: "ハード" },
+  };
+
   const INITIAL_LEVEL = 128;
   const CANVAS_WIDTH = 600;
   const CANVAS_HEIGHT = 450;
@@ -44,10 +70,19 @@
 
   const ALL_UNIT_CLASSES = ["ch-r", "ch-g", "ch-b", "ch-c", "ch-y", "ch-m"];
 
-  const { FLAGS, loadFlagSvgImage, findValidPin } = window.FlagColorGame;
+  const {
+    FLAGS,
+    loadFlagSvgImage,
+    isValidPinColor,
+    findValidPin,
+    PAINTINGS,
+    loadPaintingImage,
+    findPaintingPin,
+  } = window.FlagColorGame;
 
   // Screens
   const screenTitle = document.getElementById("screen-title");
+  const screenGenre = document.getElementById("screen-genre");
   const screenPlay = document.getElementById("screen-play");
   const screenFinal = document.getElementById("screen-final");
 
@@ -64,6 +99,10 @@
   const rulesModelText = document.getElementById("rules-model-text");
   const settingsModelHint = document.getElementById("settings-model-hint");
 
+  // Genre Screen
+  const btnGenreBack = document.getElementById("btn-genre-back");
+  const genreModeBadge = document.getElementById("genre-mode-badge");
+
   // Header HUD
   const hudRound = document.getElementById("hud-round");
   const hudMode = document.getElementById("hud-mode");
@@ -72,7 +111,7 @@
   const timerText = document.getElementById("timer-text");
   const timerBar = document.getElementById("timer-bar");
 
-  // Flag Stage
+  // Stage
   const canvasGray = document.getElementById("canvas-gray");
   const canvasColor = document.getElementById("canvas-color");
   const grayCtx = canvasGray.getContext("2d", { willReadFrequently: true });
@@ -82,7 +121,7 @@
   const stageStatus = document.getElementById("stage-status");
   const stageCountry = document.getElementById("stage-country");
 
-  // Controls & Preview
+  // Controls (Normal / Hard)
   const panelControls = document.getElementById("panel-controls");
   const faderUnits = Array.from(document.querySelectorAll(".fader-unit"));
   const faderTracks = Array.from(document.querySelectorAll(".fader-track"));
@@ -90,14 +129,25 @@
   const previewHiddenMask = document.getElementById("preview-hidden-mask");
   const btnSubmit = document.getElementById("btn-submit");
 
+  // Easy Palette Panel
+  const panelEasy = document.getElementById("panel-easy");
+  const paletteGrid = document.getElementById("palette-grid");
+  const btnEasySubmit = document.getElementById("btn-easy-submit");
+
   // Round Result
   const panelResult = document.getElementById("panel-result");
   const resultScoreEl = document.getElementById("result-score");
+  const badgePerfect = document.getElementById("badge-perfect");
+  const badgeUnselected = document.getElementById("badge-unselected");
   const badgeTimeup = document.getElementById("badge-timeup");
   const swatchTarget = document.getElementById("swatch-target");
   const swatchGuess = document.getElementById("swatch-guess");
   const hexTarget = document.getElementById("hex-target");
   const hexGuess = document.getElementById("hex-guess");
+  const evalDistPct = document.getElementById("eval-dist-pct");
+  const evalDistBar = document.getElementById("eval-dist-bar");
+  const evalVecPct = document.getElementById("eval-vec-pct");
+  const evalVecBar = document.getElementById("eval-vec-bar");
   const canvasCube = document.getElementById("canvas-cube");
   const cubeCtx = canvasCube.getContext("2d");
   const cubeAxesLabel = document.getElementById("cube-axes-label");
@@ -107,6 +157,7 @@
   // Final Result
   const finalModeBadge = document.getElementById("final-mode-badge");
   const finalTotalScore = document.getElementById("final-total-score");
+  const finalMaxScore = document.getElementById("final-max-score");
   const finalBarFill = document.getElementById("final-bar-fill");
   const finalList = document.getElementById("final-list");
   const btnRetry = document.getElementById("btn-retry");
@@ -126,20 +177,23 @@
     try {
       localStorage.setItem(STORAGE_KEY_MODEL, modelKey);
     } catch (_err) {
-      // Ignore storage errors in restricted contexts
+      // Ignore storage errors
     }
   }
 
   const state = {
-    mode: "normal", // "normal" | "hard"
+    mode: "normal", // "easy" | "normal" | "hard"
+    genre: "flags", // "flags" | "paintings"
     colorModel: loadStoredColorModel(), // "rgb" | "cym"
-    phase: "title", // "title" | "loading" | "guessing" | "round_result" | "final"
+    phase: "title", // "title" | "genre" | "loading" | "guessing" | "round_result" | "final"
     shuffledPool: [],
     deck: [],
-    nextFallbackIndex: TOTAL_ROUNDS,
+    nextFallbackIndex: 0,
     roundIndex: 0,
     roundLoadToken: 0,
     guessChannels: [INITIAL_LEVEL, INITIAL_LEVEL, INITIAL_LEVEL],
+    palette: [],
+    selectedPaletteIndex: null,
     target: { r: 0, g: 0, b: 0 },
     totalScore: 0,
     history: [],
@@ -159,6 +213,10 @@
 
   function getActiveModel() {
     return COLOR_MODELS[state.colorModel] || COLOR_MODELS.rgb;
+  }
+
+  function getGenreConfig() {
+    return GENRE_CONFIG[state.genre] || GENRE_CONFIG.flags;
   }
 
   function applyColorModelUI() {
@@ -194,6 +252,7 @@
 
   function showScreen(screen) {
     screenTitle.classList.add("hidden");
+    screenGenre.classList.add("hidden");
     screenPlay.classList.add("hidden");
     screenFinal.classList.add("hidden");
     screen.classList.remove("hidden");
@@ -219,6 +278,19 @@
   }
 
   function buildDeck() {
+    const genreCfg = getGenreConfig();
+
+    if (state.genre === "paintings") {
+      const shuffled = shuffleArray(PAINTINGS).map((painting) => ({
+        item: painting,
+        preferredHue: null,
+      }));
+      state.deck = shuffled.slice(0, genreCfg.totalRounds);
+      state.shuffledPool = shuffled;
+      state.nextFallbackIndex = genreCfg.totalRounds;
+      return;
+    }
+
     const rarityOrder = ["orange", "cyan", "yellow", "green", "blue", "red"];
     const slots = ["red", "blue", "green", "yellow", pickBonusHue()];
     slots.sort((a, b) => rarityOrder.indexOf(a) - rarityOrder.indexOf(b));
@@ -236,15 +308,15 @@
       const chosenFlag =
         candidates[Math.floor(Math.random() * candidates.length)];
       usedCodes.add(chosenFlag.code);
-      chosenDeck.push({ flag: chosenFlag, preferredHue });
+      chosenDeck.push({ item: chosenFlag, preferredHue });
     }
 
     state.deck = shuffleArray(chosenDeck);
     const remaining = shuffleArray(
       FLAGS.filter((f) => !usedCodes.has(f.code))
-    ).map((flag) => ({ flag, preferredHue: null }));
+    ).map((flag) => ({ item: flag, preferredHue: null }));
     state.shuffledPool = [...state.deck, ...remaining];
-    state.nextFallbackIndex = TOTAL_ROUNDS;
+    state.nextFallbackIndex = genreCfg.totalRounds;
   }
 
   function rgbString(rgb) {
@@ -260,21 +332,168 @@
     return `#${toHex(rgb.r)}${toHex(rgb.g)}${toHex(rgb.b)}`;
   }
 
-  function renderFlagImageAndPin(img, preferredHue) {
-    colorCtx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-    colorCtx.drawImage(img, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+  function rgbDistance(a, b) {
+    return Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b);
+  }
 
-    const colorImage = colorCtx.getImageData(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-    const pin = findValidPin(
-      colorImage,
-      CANVAS_WIDTH,
-      CANVAS_HEIGHT,
-      preferredHue
-    );
-    if (!pin) {
-      return null;
+  function rgbToHsv(r, g, b) {
+    const rn = r / 255;
+    const gn = g / 255;
+    const bn = b / 255;
+    const mx = Math.max(rn, gn, bn);
+    const mn = Math.min(rn, gn, bn);
+    const df = mx - mn;
+    let h = 0;
+    if (df !== 0) {
+      if (mx === rn) h = (60 * ((gn - bn) / df) + 360) % 360;
+      else if (mx === gn) h = (60 * ((bn - rn) / df) + 120) % 360;
+      else h = (60 * ((rn - gn) / df) + 240) % 360;
+    }
+    const s = mx === 0 ? 0 : df / mx;
+    return { h, s, v: mx };
+  }
+
+  function hsvToRgb(h, s, v) {
+    const c = v * s;
+    const hp = ((h % 360) + 360) % 360 / 60;
+    const x = c * (1 - Math.abs((hp % 2) - 1));
+    let r1 = 0;
+    let g1 = 0;
+    let b1 = 0;
+    if (hp < 1) [r1, g1, b1] = [c, x, 0];
+    else if (hp < 2) [r1, g1, b1] = [x, c, 0];
+    else if (hp < 3) [r1, g1, b1] = [0, c, x];
+    else if (hp < 4) [r1, g1, b1] = [0, x, c];
+    else if (hp < 5) [r1, g1, b1] = [x, 0, c];
+    else [r1, g1, b1] = [c, 0, x];
+    const m = v - c;
+    return {
+      r: Math.min(255, Math.max(0, Math.round((r1 + m) * 255))),
+      g: Math.min(255, Math.max(0, Math.round((g1 + m) * 255))),
+      b: Math.min(255, Math.max(0, Math.round((b1 + m) * 255))),
+    };
+  }
+
+  function isUsableDummyColor(rgb) {
+    const chroma = Math.max(rgb.r, rgb.g, rgb.b) - Math.min(rgb.r, rgb.g, rgb.b);
+    if (chroma < 25) return false;
+    if (rgb.r >= 225 && rgb.g >= 225 && rgb.b >= 225) return false;
+    if (rgb.r <= 30 && rgb.g <= 30 && rgb.b <= 30) return false;
+    return true;
+  }
+
+  function randomRgbAtDistance(base, minD, maxD) {
+    // Random unit direction on 3D sphere
+    const u = Math.random() * 2 - 1;
+    const phi = Math.random() * Math.PI * 2;
+    const sinTheta = Math.sqrt(1 - u * u);
+    const dx = sinTheta * Math.cos(phi);
+    const dy = sinTheta * Math.sin(phi);
+    const dz = u;
+    const dist = minD + Math.random() * (maxD - minD);
+    return {
+      r: Math.min(255, Math.max(0, Math.round(base.r + dx * dist))),
+      g: Math.min(255, Math.max(0, Math.round(base.g + dy * dist))),
+      b: Math.min(255, Math.max(0, Math.round(base.b + dz * dist))),
+    };
+  }
+
+  function generateEasyPalette(targetRgb) {
+    const palette = [{ ...targetRgb }];
+
+    function isDistinct(cand, minPairDist) {
+      return palette.every((existing) => rgbDistance(existing, cand) >= minPairDist);
     }
 
+    function addBucket(count, maker, minPairDist) {
+      let added = 0;
+      let attempts = 0;
+      while (added < count && attempts < 500) {
+        attempts++;
+        const cand = maker(attempts);
+        if (!cand) continue;
+        if (!isUsableDummyColor(cand)) continue;
+        if (!isDistinct(cand, minPairDist)) continue;
+        palette.push(cand);
+        added++;
+      }
+      return added;
+    }
+
+    // 6 near dummies (distance 35..80)
+    addBucket(6, (attempt) => {
+      const minD = attempt > 300 ? 28 : 35;
+      const maxD = attempt > 300 ? 90 : 80;
+      const cand = randomRgbAtDistance(targetRgb, minD, maxD);
+      const d = rgbDistance(cand, targetRgb);
+      return d >= minD && d <= maxD ? cand : null;
+    }, 25);
+
+    // 5 mid dummies (distance 80..140)
+    addBucket(5, (attempt) => {
+      const minD = attempt > 300 ? 70 : 80;
+      const maxD = attempt > 300 ? 155 : 140;
+      const cand = randomRgbAtDistance(targetRgb, minD, maxD);
+      const d = rgbDistance(cand, targetRgb);
+      return d >= minD && d <= maxD ? cand : null;
+    }, 25);
+
+    // 4 distinct-hue chromatic dummies
+    const targetHsv = rgbToHsv(targetRgb.r, targetRgb.g, targetRgb.b);
+    addBucket(4, () => {
+      const offset = 60 + Math.random() * 240; // >= 60 deg away from target hue
+      const h = (targetHsv.h + offset) % 360;
+      const s = 0.55 + Math.random() * 0.4;
+      const v = 0.4 + Math.random() * 0.55;
+      return hsvToRgb(h, s, v);
+    }, 25);
+
+    // Safety top-up to strictly guarantee 16 swatches
+    let safetyAttempts = 0;
+    while (palette.length < 16 && safetyAttempts < 500) {
+      safetyAttempts++;
+      const minPair = safetyAttempts > 250 ? 16 : 25;
+      const cand = hsvToRgb(
+        Math.random() * 360,
+        0.45 + Math.random() * 0.5,
+        0.35 + Math.random() * 0.6
+      );
+      if (isUsableDummyColor(cand) && isDistinct(cand, minPair)) {
+        palette.push(cand);
+      }
+    }
+
+    return shuffleArray(palette);
+  }
+
+  function renderPaletteUI(palette) {
+    paletteGrid.innerHTML = "";
+    state.selectedPaletteIndex = null;
+    btnEasySubmit.disabled = true;
+
+    palette.forEach((rgb, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "palette-swatch";
+      btn.style.backgroundColor = rgbString(rgb);
+      btn.setAttribute("role", "radio");
+      btn.setAttribute("aria-checked", "false");
+      btn.setAttribute("aria-label", `カラー候補 ${idx + 1}`);
+      btn.addEventListener("click", () => {
+        if (state.phase !== "guessing") return;
+        state.selectedPaletteIndex = idx;
+        btnEasySubmit.disabled = false;
+        Array.from(paletteGrid.children).forEach((el, i) => {
+          const sel = i === idx;
+          el.classList.toggle("selected", sel);
+          el.setAttribute("aria-checked", String(sel));
+        });
+      });
+      paletteGrid.appendChild(btn);
+    });
+  }
+
+  function toGrayscaleCanvas(colorImage) {
     const grayImage = grayCtx.createImageData(CANVAS_WIDTH, CANVAS_HEIGHT);
     const src = colorImage.data;
     const dst = grayImage.data;
@@ -289,8 +508,9 @@
       dst[i + 3] = src[i + 3];
     }
     grayCtx.putImageData(grayImage, 0, 0);
+  }
 
-    // Reset reveal state without transition flicker on new question
+  function resetColorReveal(pin) {
     canvasColor.style.transition = "none";
     canvasColor.classList.remove("revealed");
     void canvasColor.offsetWidth;
@@ -298,7 +518,52 @@
 
     pinMarker.style.left = `${pin.x * 100}%`;
     pinMarker.style.top = `${pin.y * 100}%`;
+  }
 
+  function renderFlagImageAndPin(img, preferredHue) {
+    colorCtx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    colorCtx.drawImage(img, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+    const colorImage = colorCtx.getImageData(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    const pin = findValidPin(
+      colorImage,
+      CANVAS_WIDTH,
+      CANVAS_HEIGHT,
+      preferredHue
+    );
+    if (!pin) return null;
+
+    toGrayscaleCanvas(colorImage);
+    resetColorReveal(pin);
+    return pin;
+  }
+
+  function renderPaintingImageAndPin(img, painting) {
+    const ratio = Math.min(
+      CANVAS_WIDTH / img.naturalWidth,
+      CANVAS_HEIGHT / img.naturalHeight
+    );
+    const drawW = Math.round(img.naturalWidth * ratio);
+    const drawH = Math.round(img.naturalHeight * ratio);
+    const drawX = Math.round((CANVAS_WIDTH - drawW) / 2);
+    const drawY = Math.round((CANVAS_HEIGHT - drawH) / 2);
+
+    colorCtx.fillStyle = "#141414";
+    colorCtx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    colorCtx.drawImage(img, drawX, drawY, drawW, drawH);
+
+    const colorImage = colorCtx.getImageData(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    const pin = findPaintingPin(
+      colorImage,
+      CANVAS_WIDTH,
+      CANVAS_HEIGHT,
+      { drawX, drawY, drawW, drawH },
+      painting
+    );
+    if (!pin) return null;
+
+    toGrayscaleCanvas(colorImage);
+    resetColorReveal(pin);
     return pin;
   }
 
@@ -350,25 +615,28 @@
   }
 
   function updateTimerDisplay(remainingMs) {
+    const genreCfg = getGenreConfig();
+    const totalMs = genreCfg.roundSeconds * 1000;
     const clampedMs = Math.max(0, remainingMs);
     const secondsLeft = Math.ceil(clampedMs / 1000);
-    const pct = (clampedMs / ROUND_MS) * 100;
+    const pct = (clampedMs / totalMs) * 100;
 
     timerText.textContent = `${secondsLeft}s`;
     timerBar.style.width = `${pct}%`;
 
     timerBlock.classList.remove("timer-warn", "timer-danger");
-    if (secondsLeft <= 5) {
+    if (secondsLeft <= genreCfg.dangerSeconds) {
       timerBlock.classList.add("timer-danger");
-    } else if (secondsLeft <= 10) {
+    } else if (secondsLeft <= genreCfg.warnSeconds) {
       timerBlock.classList.add("timer-warn");
     }
   }
 
   function startTimer() {
+    const totalMs = getGenreConfig().roundSeconds * 1000;
     stopTimer();
-    state.roundDeadline = performance.now() + ROUND_MS;
-    updateTimerDisplay(ROUND_MS);
+    state.roundDeadline = performance.now() + totalMs;
+    updateTimerDisplay(totalMs);
 
     const tick = (now) => {
       if (state.phase !== "guessing") return;
@@ -387,57 +655,105 @@
 
   function prefetchNextRound() {
     const nextIdx = state.roundIndex + 1;
-    if (nextIdx < state.deck.length) {
-      loadFlagSvgImage(state.deck[nextIdx].flag.code).catch(() => {});
+    if (nextIdx >= state.deck.length) return;
+    const nextItem = state.deck[nextIdx].item;
+    if (state.genre === "paintings") {
+      loadPaintingImage(nextItem).catch(() => {});
+    } else {
+      loadFlagSvgImage(nextItem.code).catch(() => {});
     }
+  }
+
+  function formatEntryLabel(entryItem) {
+    if (state.genre === "paintings") {
+      return `『${entryItem.title}』 / ${entryItem.artist}`;
+    }
+    return entryItem.name;
   }
 
   async function startRound() {
     const loadToken = ++state.roundLoadToken;
     const model = getActiveModel();
+    const genreCfg = getGenreConfig();
+    const modeShort = MODE_LABELS[state.mode].short;
+    const totalMs = genreCfg.roundSeconds * 1000;
+
     state.phase = "loading";
     state.activeDrag = null;
     stopTimer();
 
-    hudRound.textContent = `Round ${state.roundIndex + 1} / ${TOTAL_ROUNDS}`;
-    hudMode.textContent = `${state.mode === "normal" ? "ノーマル" : "ハード"} · ${model.label}`;
+    hudRound.textContent = `Round ${state.roundIndex + 1} / ${genreCfg.totalRounds}`;
+    hudMode.textContent =
+      state.mode === "easy"
+        ? `${genreCfg.shortLabel} · ${modeShort}`
+        : `${genreCfg.shortLabel} · ${modeShort} · ${model.label}`;
     hudScore.textContent = `${state.totalScore.toLocaleString()} pts`;
 
     panelResult.classList.add("hidden");
-    panelControls.classList.remove("hidden");
-    btnSubmit.disabled = true;
+    if (state.mode === "easy") {
+      panelControls.classList.add("hidden");
+      panelEasy.classList.remove("hidden");
+      paletteGrid.innerHTML = "";
+      btnEasySubmit.disabled = true;
+    } else {
+      panelEasy.classList.add("hidden");
+      panelControls.classList.remove("hidden");
+      btnSubmit.disabled = true;
+      resetFaders();
+    }
+
     pinMarker.classList.add("hidden");
+    stageLoading.textContent =
+      state.genre === "paintings" ? "名画を読み込み中..." : "国旗を読み込み中...";
     stageLoading.classList.remove("hidden");
     grayCtx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     colorCtx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     canvasColor.classList.remove("revealed");
-
-    resetFaders();
-    updateTimerDisplay(ROUND_MS);
+    updateTimerDisplay(totalMs);
 
     while (true) {
       if (loadToken !== state.roundLoadToken) return;
-      const item = state.deck[state.roundIndex];
-      const flag = item.flag;
-      stageCountry.textContent = flag.name;
+      const entry = state.deck[state.roundIndex];
+      const item = entry.item;
+
+      stageCountry.textContent = formatEntryLabel(item);
+      stageCountry.classList.toggle("is-painting", state.genre === "paintings");
       stageCountry.classList.remove("hidden");
-      stageStatus.textContent = "国旗SVGを読み込んでいます...";
+      stageStatus.textContent =
+        state.genre === "paintings"
+          ? "名画を読み込んでいます..."
+          : "国旗SVGを読み込んでいます...";
 
       try {
-        const img = await loadFlagSvgImage(flag.code);
-        if (loadToken !== state.roundLoadToken) return;
+        let pin = null;
+        if (state.genre === "paintings") {
+          const img = await loadPaintingImage(item);
+          if (loadToken !== state.roundLoadToken) return;
+          pin = renderPaintingImageAndPin(img, item);
+        } else {
+          const img = await loadFlagSvgImage(item.code);
+          if (loadToken !== state.roundLoadToken) return;
+          pin = renderFlagImageAndPin(img, entry.preferredHue);
+        }
 
-        const pin = renderFlagImageAndPin(img, item.preferredHue);
         if (!pin) {
-          throw new Error(`No valid chromatic pin found for ${flag.code}`);
+          throw new Error(`No valid chromatic pin found`);
         }
 
         state.target = pin.rgb;
         state.phase = "guessing";
         stageLoading.classList.add("hidden");
         pinMarker.classList.remove("hidden");
-        btnSubmit.disabled = false;
-        stageStatus.innerHTML = `ピンの先端が指す元の色を<br class="mobile-br" />${model.label}レバーで推測してください`;
+
+        if (state.mode === "easy") {
+          state.palette = generateEasyPalette(state.target);
+          renderPaletteUI(state.palette);
+          stageStatus.innerHTML =
+            'ピンの先端が指す元の色を<br class="mobile-br" />16色パレットから選択してください';
+        } else {
+          btnSubmit.disabled = false;
+          stageStatus.innerHTML = `ピンの先端が指す元の色を<br class="mobile-br" />${model.label}レバーで推測してください`;
+        }
 
         startTimer();
         prefetchNextRound();
@@ -451,25 +767,39 @@
         } else {
           stageLoading.classList.add("hidden");
           stageStatus.textContent =
-            "国旗SVGの読み込みに失敗しました。ネットワーク接続を確認して再読み込みしてください。";
+            "画像の読み込みに失敗しました。ネットワーク接続を確認して再読み込みしてください。";
           return;
         }
       }
     }
   }
 
-  function calculateScore(targetChannels, guessChannels) {
-    const diffs = [
-      Math.abs(targetChannels[0] - guessChannels[0]),
-      Math.abs(targetChannels[1] - guessChannels[1]),
-      Math.abs(targetChannels[2] - guessChannels[2]),
-    ];
-    const sumSq =
-      diffs[0] * diffs[0] + diffs[1] * diffs[1] + diffs[2] * diffs[2];
-    const distance = Math.sqrt(sumSq);
-    const adjustedDistance = Math.max(0, distance - 25);
-    const score = Math.round(5000 * Math.max(0, 1 - adjustedDistance / 200));
-    return { diffs, delta: distance, score };
+  function calculateHybridScore(targetRgb, guessRgb) {
+    const dx = targetRgb.r - guessRgb.r;
+    const dy = targetRgb.g - guessRgb.g;
+    const dz = targetRgb.b - guessRgb.b;
+    const distance = Math.hypot(dx, dy, dz);
+
+    const dEff = Math.max(0, distance - 12);
+    const sDist = Math.max(0, 1 - Math.pow(dEff / 208, 1.4));
+
+    const normT = Math.hypot(targetRgb.r, targetRgb.g, targetRgb.b);
+    const normG = Math.hypot(guessRgb.r, guessRgb.g, guessRgb.b);
+    let cosTheta = 0;
+    if (normT > 0 && normG > 0) {
+      cosTheta =
+        (targetRgb.r * guessRgb.r +
+          targetRgb.g * guessRgb.g +
+          targetRgb.b * guessRgb.b) /
+        (normT * normG);
+      cosTheta = Math.min(1, Math.max(-1, cosTheta));
+    }
+    const thetaDeg = Math.acos(cosTheta) * (180 / Math.PI);
+    const thetaEff = Math.max(0, thetaDeg - 4);
+    const sVec = Math.max(0, 1 - Math.pow(thetaEff / 41, 1.5));
+
+    const score = Math.round(5000 * (0.7 * sDist + 0.3 * sVec));
+    return { distance, sDist, sVec, score };
   }
 
   function finalizeRound(timedOut) {
@@ -479,59 +809,100 @@
     stopTimer();
 
     const model = getActiveModel();
-    const currentFlag = state.deck[state.roundIndex].flag;
-    const guessChannelsSnapshot = state.guessChannels.slice();
-    const guessRgb = model.toRgb(guessChannelsSnapshot);
+    const genreCfg = getGenreConfig();
+    const currentItem = state.deck[state.roundIndex].item;
     const targetSnapshot = { ...state.target };
-    const targetChannels = model.fromRgb(targetSnapshot);
-    const { delta, score } = calculateScore(
-      targetChannels,
-      guessChannelsSnapshot
-    );
+
+    let unselected = false;
+    let guessRgb = null;
+    let metrics = null;
+
+    if (state.mode === "easy") {
+      if (state.selectedPaletteIndex === null) {
+        unselected = true;
+        guessRgb = { r: 0, g: 0, b: 0 };
+        metrics = { distance: 0, sDist: 0, sVec: 0, score: 0 };
+      } else {
+        guessRgb = { ...state.palette[state.selectedPaletteIndex] };
+        metrics = calculateHybridScore(targetSnapshot, guessRgb);
+      }
+    } else {
+      const guessChannelsSnapshot = state.guessChannels.slice();
+      guessRgb = model.toRgb(guessChannelsSnapshot);
+      metrics = calculateHybridScore(targetSnapshot, guessRgb);
+    }
+
+    const { distance, sDist, sVec, score } = metrics;
+    const isPerfect = !unselected && score === 5000;
 
     state.totalScore += score;
     state.history.push({
       round: state.roundIndex + 1,
-      flagName: currentFlag.name,
+      label: formatEntryLabel(currentItem),
       target: targetSnapshot,
-      guess: guessRgb,
-      delta,
+      guess: unselected ? null : guessRgb,
+      unselected,
       score,
       timedOut,
+      isPerfect,
     });
 
-    // Update HUD and reveal full color flag
+    // Update HUD and reveal full color image
     hudScore.textContent = `${state.totalScore.toLocaleString()} pts`;
     canvasColor.classList.add("revealed");
-    stageStatus.textContent = timedOut
-      ? "時間切れ！現在のレバー位置で採点しました"
-      : "元の色を復元しました";
-    stageCountry.textContent = currentFlag.name;
+    if (unselected) {
+      stageStatus.textContent = "時間切れ（未選択のため 0 点）";
+    } else if (timedOut) {
+      stageStatus.textContent = "時間切れ！選択中の色で採点しました";
+    } else {
+      stageStatus.textContent = "元の色を復元しました";
+    }
+    stageCountry.textContent = formatEntryLabel(currentItem);
     stageCountry.classList.remove("hidden");
 
     // Show round result panel
     panelControls.classList.add("hidden");
+    panelEasy.classList.add("hidden");
     panelResult.classList.remove("hidden");
 
     resultScoreEl.textContent = score.toLocaleString();
+    badgePerfect.classList.toggle("hidden", !isPerfect);
+    badgeUnselected.classList.toggle("hidden", !unselected);
     badgeTimeup.classList.toggle("hidden", !timedOut);
 
     swatchTarget.style.backgroundColor = rgbString(targetSnapshot);
-    swatchGuess.style.backgroundColor = rgbString(guessRgb);
     hexTarget.textContent = rgbToHex(targetSnapshot);
-    hexGuess.textContent = rgbToHex(guessRgb);
 
+    if (unselected) {
+      swatchGuess.style.backgroundColor = "#1a1a1a";
+      hexGuess.textContent = "未選択";
+      diffTotal.textContent = "—";
+    } else {
+      swatchGuess.style.backgroundColor = rgbString(guessRgb);
+      hexGuess.textContent = rgbToHex(guessRgb);
+      diffTotal.textContent = distance.toFixed(1);
+    }
+
+    const distPct = Math.round(sDist * 100);
+    const vecPct = Math.round(sVec * 100);
+    evalDistPct.textContent = `${distPct}%`;
+    evalDistBar.style.width = `${distPct}%`;
+    evalVecPct.textContent = `${vecPct}%`;
+    evalVecBar.style.width = `${vecPct}%`;
+
+    const targetChannels = model.fromRgb(targetSnapshot);
+    const guessChannels = unselected ? null : model.fromRgb(guessRgb);
     cubeAxesLabel.textContent = `${model.label} 空間 (0–255)`;
-    diffTotal.textContent = delta.toFixed(1);
 
     state.cubeView.yaw = 0.62;
     state.cubeView.pitch = 0.42;
     state.lastCubeData = {
       model,
       targetChannels,
-      guessChannels: guessChannelsSnapshot,
+      guessChannels,
       targetRgb: targetSnapshot,
-      guessRgb,
+      guessRgb: unselected ? null : guessRgb,
+      unselected,
     };
     drawColorCube();
     requestAnimationFrame(() => {
@@ -539,20 +910,27 @@
     });
 
     btnNext.textContent =
-      state.roundIndex + 1 < TOTAL_ROUNDS ? "次の問題へ" : "最終結果を見る";
+      state.roundIndex + 1 < genreCfg.totalRounds
+        ? "次の問題へ"
+        : "最終結果を見る";
   }
 
   function showFinalScreen() {
+    const genreCfg = getGenreConfig();
+    const model = getActiveModel();
+    const modeLabel = MODE_LABELS[state.mode].full;
+
     state.phase = "final";
     stopTimer();
     showScreen(screenFinal);
 
-    const model = getActiveModel();
-    finalModeBadge.textContent = `${
-      state.mode === "normal" ? "ノーマルモード" : "ハードモード"
-    } · ${model.label}`;
+    finalModeBadge.textContent =
+      state.mode === "easy"
+        ? `${genreCfg.label} · ${modeLabel}`
+        : `${genreCfg.label} · ${modeLabel} · ${model.label}`;
     finalTotalScore.textContent = state.totalScore.toLocaleString();
-    const totalPct = Math.min(100, (state.totalScore / 25000) * 100);
+    finalMaxScore.textContent = `/ ${genreCfg.maxScore.toLocaleString()} 点`;
+    const totalPct = Math.min(100, (state.totalScore / genreCfg.maxScore) * 100);
     finalBarFill.style.width = `${totalPct}%`;
 
     finalList.innerHTML = "";
@@ -566,11 +944,11 @@
 
       const countryEl = document.createElement("div");
       countryEl.className = "final-country";
-      countryEl.textContent = entry.flagName;
+      countryEl.textContent = entry.label;
       if (entry.timedOut) {
         const tag = document.createElement("span");
         tag.className = "final-timeup-tag";
-        tag.textContent = "TIME UP";
+        tag.textContent = entry.unselected ? "TIME UP · 未選択" : "TIME UP";
         countryEl.appendChild(tag);
       }
 
@@ -590,9 +968,11 @@
       guessWrap.className = "mini-chip-wrap";
       const guessChip = document.createElement("span");
       guessChip.className = "mini-chip";
-      guessChip.style.backgroundColor = rgbString(entry.guess);
+      guessChip.style.backgroundColor = entry.unselected
+        ? "#1a1a1a"
+        : rgbString(entry.guess);
       const guessTxt = document.createElement("span");
-      guessTxt.textContent = "推測";
+      guessTxt.textContent = entry.unselected ? "未選択" : "推測";
       guessWrap.append(guessChip, guessTxt);
 
       swatchesEl.append(targetWrap, guessWrap);
@@ -606,9 +986,21 @@
     }
   }
 
-  function startGame(mode) {
+  function openGenreScreen(mode) {
     setSettingsOpen(false);
     state.mode = mode;
+    state.phase = "genre";
+    const model = getActiveModel();
+    const modeFull = MODE_LABELS[mode].full;
+    genreModeBadge.textContent =
+      mode === "easy" ? modeFull : `${modeFull} · ${model.label}`;
+    showScreen(screenGenre);
+  }
+
+  function startGame(mode, genre) {
+    setSettingsOpen(false);
+    state.mode = mode;
+    state.genre = genre;
     screenPlay.classList.toggle("mode-hard", state.mode === "hard");
     applyColorModelUI();
     buildDeck();
@@ -667,7 +1059,7 @@
     const slot = Number(track.dataset.slot);
 
     track.addEventListener("pointerdown", (e) => {
-      if (state.phase !== "guessing") return;
+      if (state.phase !== "guessing" || state.mode === "easy") return;
       e.preventDefault();
       state.activeDrag = { slot, pointerId: e.pointerId, track };
       track.setPointerCapture(e.pointerId);
@@ -677,6 +1069,7 @@
     track.addEventListener("pointermove", (e) => {
       if (
         state.phase !== "guessing" ||
+        state.mode === "easy" ||
         !state.activeDrag ||
         state.activeDrag.track !== track ||
         state.activeDrag.pointerId !== e.pointerId
@@ -703,7 +1096,7 @@
     track.addEventListener("pointercancel", endDrag);
 
     track.addEventListener("keydown", (e) => {
-      if (state.phase !== "guessing") return;
+      if (state.phase !== "guessing" || state.mode === "easy") return;
       const cur = state.guessChannels[slot];
       let next = null;
       if (e.key === "ArrowUp" || e.key === "ArrowRight") next = cur + 5;
@@ -738,7 +1131,7 @@
     cubeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     cubeCtx.clearRect(0, 0, width, height);
 
-    const { model, targetChannels, guessChannels, targetRgb, guessRgb } =
+    const { model, targetChannels, guessChannels, targetRgb, guessRgb, unselected } =
       state.lastCubeData;
     const { yaw, pitch } = state.cubeView;
     const cosY = Math.cos(yaw);
@@ -791,7 +1184,6 @@
       [0, 4], [1, 5], [2, 6], [3, 7],
     ];
 
-    // Back cube wireframe edges
     cubeCtx.save();
     cubeCtx.setLineDash([3, 3]);
     cubeCtx.strokeStyle = "rgba(255, 255, 255, 0.12)";
@@ -805,7 +1197,6 @@
     }
     cubeCtx.restore();
 
-    // Front cube wireframe edges
     cubeCtx.strokeStyle = "rgba(255, 255, 255, 0.24)";
     cubeCtx.lineWidth = 1;
     for (const [a, b] of edges) {
@@ -816,7 +1207,6 @@
       cubeCtx.stroke();
     }
 
-    // Colored RGB / CYM axes originating from (0, 0, 0)
     const originP = projectedCorners[0];
     const axisEndIndices = [1, 3, 4];
     cubeCtx.font = "600 11px ui-monospace, SFMono-Regular, Menlo, monospace";
@@ -844,16 +1234,17 @@
       cubeCtx.fillText("255", lx, ly);
     }
 
-    // Origin label (0,0,0)
     cubeCtx.fillStyle = "#8a8a8a";
     cubeCtx.font = "500 10px ui-monospace, SFMono-Regular, Menlo, monospace";
     cubeCtx.fillText("0", originP.x - 8, originP.y + 10);
 
-    // Drop guides to floor (axis1 = 0) for 3D depth readability
     const tPoint = project(targetChannels);
-    const gPoint = project(guessChannels);
     const tFloor = project([targetChannels[0], 0, targetChannels[2]]);
-    const gFloor = project([guessChannels[0], 0, guessChannels[2]]);
+    const gPoint = !unselected && guessChannels ? project(guessChannels) : null;
+    const gFloor =
+      !unselected && guessChannels
+        ? project([guessChannels[0], 0, guessChannels[2]])
+        : null;
 
     cubeCtx.save();
     cubeCtx.setLineDash([2, 3]);
@@ -862,34 +1253,38 @@
     cubeCtx.beginPath();
     cubeCtx.moveTo(tPoint.x, tPoint.y);
     cubeCtx.lineTo(tFloor.x, tFloor.y);
-    cubeCtx.moveTo(gPoint.x, gPoint.y);
-    cubeCtx.lineTo(gFloor.x, gFloor.y);
+    if (gPoint && gFloor) {
+      cubeCtx.moveTo(gPoint.x, gPoint.y);
+      cubeCtx.lineTo(gFloor.x, gFloor.y);
+    }
     cubeCtx.stroke();
     cubeCtx.restore();
 
-    for (const fp of [tFloor, gFloor]) {
+    const floorPts = gFloor ? [tFloor, gFloor] : [tFloor];
+    for (const fp of floorPts) {
       cubeCtx.fillStyle = "rgba(255, 255, 255, 0.3)";
       cubeCtx.beginPath();
       cubeCtx.arc(fp.x, fp.y, 2.5, 0, Math.PI * 2);
       cubeCtx.fill();
     }
 
-    // Connecting line between Target and Guess
-    cubeCtx.save();
-    cubeCtx.setLineDash([4, 3]);
-    cubeCtx.strokeStyle = "rgba(255, 255, 255, 0.72)";
-    cubeCtx.lineWidth = 1.6;
-    cubeCtx.beginPath();
-    cubeCtx.moveTo(tPoint.x, tPoint.y);
-    cubeCtx.lineTo(gPoint.x, gPoint.y);
-    cubeCtx.stroke();
-    cubeCtx.restore();
+    if (gPoint) {
+      cubeCtx.save();
+      cubeCtx.setLineDash([4, 3]);
+      cubeCtx.strokeStyle = "rgba(255, 255, 255, 0.72)";
+      cubeCtx.lineWidth = 1.6;
+      cubeCtx.beginPath();
+      cubeCtx.moveTo(tPoint.x, tPoint.y);
+      cubeCtx.lineTo(gPoint.x, gPoint.y);
+      cubeCtx.stroke();
+      cubeCtx.restore();
+    }
 
-    // Depth-sorted Target (circle) and Guess (diamond) markers
-    const markers = [
-      { kind: "target", point: tPoint, color: rgbString(targetRgb) },
-      { kind: "guess", point: gPoint, color: rgbString(guessRgb) },
-    ].sort((a, b) => a.point.depth - b.point.depth);
+    const markers = [{ kind: "target", point: tPoint, color: rgbString(targetRgb) }];
+    if (gPoint && guessRgb) {
+      markers.push({ kind: "guess", point: gPoint, color: rgbString(guessRgb) });
+    }
+    markers.sort((a, b) => a.point.depth - b.point.depth);
 
     for (const marker of markers) {
       const { x, y } = marker.point;
@@ -975,17 +1370,36 @@
   // Navigation buttons
   document.querySelectorAll(".mode-card").forEach((btn) => {
     btn.addEventListener("click", () => {
-      startGame(btn.dataset.mode === "hard" ? "hard" : "normal");
+      const m = btn.dataset.mode;
+      const mode = m === "hard" ? "hard" : m === "easy" ? "easy" : "normal";
+      openGenreScreen(mode);
     });
+  });
+
+  document.querySelectorAll(".genre-card").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const genre = btn.dataset.genre === "paintings" ? "paintings" : "flags";
+      startGame(state.mode, genre);
+    });
+  });
+
+  btnGenreBack.addEventListener("click", () => {
+    state.phase = "title";
+    showScreen(screenTitle);
   });
 
   btnSubmit.addEventListener("click", () => {
     finalizeRound(false);
   });
 
+  btnEasySubmit.addEventListener("click", () => {
+    finalizeRound(false);
+  });
+
   btnNext.addEventListener("click", () => {
     if (state.phase !== "round_result") return;
-    if (state.roundIndex + 1 < TOTAL_ROUNDS) {
+    const totalRounds = getGenreConfig().totalRounds;
+    if (state.roundIndex + 1 < totalRounds) {
       state.roundIndex += 1;
       startRound();
     } else {
@@ -994,7 +1408,7 @@
   });
 
   btnRetry.addEventListener("click", () => {
-    startGame(state.mode);
+    startGame(state.mode, state.genre);
   });
 
   function goToHome() {
