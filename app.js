@@ -123,53 +123,30 @@
 
   // Controls (Normal / Hard)
   const panelControls = document.getElementById("panel-controls");
+  const fadersRow = document.getElementById("faders-row");
   const faderUnits = Array.from(document.querySelectorAll(".fader-unit"));
   const faderTracks = Array.from(document.querySelectorAll(".fader-track"));
+  const previewSection = document.getElementById("preview-section");
   const previewSwatch = document.getElementById("preview-swatch");
   const previewHiddenMask = document.getElementById("preview-hidden-mask");
-  const btnSubmit = document.getElementById("btn-submit");
 
   // Easy Palette Panel
   const panelEasy = document.getElementById("panel-easy");
+  const easyHead = document.getElementById("easy-head");
   const paletteGrid = document.getElementById("palette-grid");
-  const btnEasySubmit = document.getElementById("btn-easy-submit");
 
-  // Round Result
-  const panelResult = document.getElementById("panel-result");
+  // Unified Score Bar, Comparison & Action Button
+  const resultScoreBar = document.getElementById("result-score-bar");
   const resultScoreEl = document.getElementById("result-score");
   const badgePerfect = document.getElementById("badge-perfect");
   const badgeUnselected = document.getElementById("badge-unselected");
   const badgeTimeup = document.getElementById("badge-timeup");
+  const compareSwatches = document.getElementById("compare-swatches");
   const swatchTarget = document.getElementById("swatch-target");
   const swatchGuess = document.getElementById("swatch-guess");
-  const hexTarget = document.getElementById("hex-target");
-  const hexGuess = document.getElementById("hex-guess");
-  const evalHueVal = document.getElementById("eval-hue-val");
-  const evalHueBar = document.getElementById("eval-hue-bar");
-  const evalChromaVal = document.getElementById("eval-chroma-val");
-  const evalChromaBar = document.getElementById("eval-chroma-bar");
-  const evalLightVal = document.getElementById("eval-light-val");
-  const evalLightBar = document.getElementById("eval-light-bar");
-  const vizTabButtons = Array.from(document.querySelectorAll(".viz-tab-btn"));
-  const vizPanelRgb = document.getElementById("viz-panel-rgb");
-  const vizPanelOklab = document.getElementById("viz-panel-oklab");
-  const canvasPlaneRg = document.getElementById("canvas-plane-rg");
-  const canvasPlaneGb = document.getElementById("canvas-plane-gb");
-  const canvasPlaneBr = document.getElementById("canvas-plane-br");
-  const deltaREl = document.getElementById("delta-r");
-  const deltaGEl = document.getElementById("delta-g");
-  const deltaBEl = document.getElementById("delta-b");
-  const diffTotal = document.getElementById("diff-total");
-  const canvasOklabAb = document.getElementById("canvas-oklab-ab");
-  const oklabLMarkerTarget = document.getElementById("oklab-l-marker-target");
-  const oklabLMarkerGuess = document.getElementById("oklab-l-marker-guess");
-  const oklabLTargetVal = document.getElementById("oklab-l-target-val");
-  const oklabLGuessVal = document.getElementById("oklab-l-guess-val");
-  const oklabThetaVal = document.getElementById("oklab-theta-val");
-  const oklabRelVal = document.getElementById("oklab-rel-val");
-  const oklabDlVal = document.getElementById("oklab-dl-val");
-  const oklabGrayNote = document.getElementById("oklab-gray-note");
-  const btnNext = document.getElementById("btn-next");
+  const rgbTarget = document.getElementById("rgb-target");
+  const rgbGuess = document.getElementById("rgb-guess");
+  const btnAction = document.getElementById("btn-action");
 
   // Final Result
   const finalModeBadge = document.getElementById("final-mode-badge");
@@ -211,14 +188,13 @@
     guessChannels: [INITIAL_LEVEL, INITIAL_LEVEL, INITIAL_LEVEL],
     palette: [],
     selectedPaletteIndex: null,
+    targetPaletteIndex: -1,
     target: { r: 0, g: 0, b: 0 },
     totalScore: 0,
     history: [],
     timerRafId: null,
     roundDeadline: 0,
     activeDrag: null,
-    vizTab: "rgb-planes", // "rgb-planes" | "oklab-map"
-    lastVizData: null,
   };
 
   function getActiveModel() {
@@ -425,10 +401,21 @@
     return shuffleArray(palette);
   }
 
+  function formatRgbLabel(rgb) {
+    return `RGB(${rgb.r}, ${rgb.g}, ${rgb.b})`;
+  }
+
   function renderPaletteUI(palette) {
     paletteGrid.innerHTML = "";
+    paletteGrid.classList.remove("is-locked");
     state.selectedPaletteIndex = null;
-    btnEasySubmit.disabled = true;
+    state.targetPaletteIndex = palette.findIndex(
+      (rgb) =>
+        rgb.r === state.target.r &&
+        rgb.g === state.target.g &&
+        rgb.b === state.target.b
+    );
+    btnAction.disabled = true;
 
     palette.forEach((rgb, idx) => {
       const btn = document.createElement("button");
@@ -441,7 +428,7 @@
       btn.addEventListener("click", () => {
         if (state.phase !== "guessing") return;
         state.selectedPaletteIndex = idx;
-        btnEasySubmit.disabled = false;
+        btnAction.disabled = false;
         Array.from(paletteGrid.children).forEach((el, i) => {
           const sel = i === idx;
           el.classList.toggle("selected", sel);
@@ -558,6 +545,31 @@
     updatePreview();
   }
 
+  function resetRevealOverlays() {
+    resultScoreBar.classList.add("hidden");
+    compareSwatches.classList.add("hidden");
+    fadersRow.classList.remove("is-locked");
+    paletteGrid.classList.remove("is-locked");
+
+    faderUnits.forEach((unit) => {
+      const track = unit.querySelector(".fader-track");
+      const diffBand = unit.querySelector(".fader-diff-band");
+      const targetMarker = unit.querySelector(".fader-target-marker");
+      const revealNum = unit.querySelector(".fader-reveal-num");
+      if (track) {
+        track.setAttribute("tabindex", "0");
+        track.removeAttribute("aria-disabled");
+      }
+      if (diffBand) diffBand.classList.add("hidden");
+      if (targetMarker) targetMarker.classList.add("hidden");
+      if (revealNum) {
+        revealNum.classList.add("hidden");
+        revealNum.classList.remove("is-exact");
+        revealNum.textContent = "";
+      }
+    });
+  }
+
   function resetFaders() {
     state.guessChannels = [INITIAL_LEVEL, INITIAL_LEVEL, INITIAL_LEVEL];
     updateFaderVisual(0);
@@ -648,16 +660,19 @@
         : `${genreCfg.shortLabel} · ${modeShort} · ${model.label}`;
     hudScore.textContent = `${state.totalScore.toLocaleString()} pts`;
 
-    panelResult.classList.add("hidden");
+    resetRevealOverlays();
+    btnAction.textContent = "決定する";
+    btnAction.disabled = true;
+
     if (state.mode === "easy") {
       panelControls.classList.add("hidden");
       panelEasy.classList.remove("hidden");
+      easyHead.classList.remove("hidden");
       paletteGrid.innerHTML = "";
-      btnEasySubmit.disabled = true;
     } else {
       panelEasy.classList.add("hidden");
       panelControls.classList.remove("hidden");
-      btnSubmit.disabled = true;
+      previewSection.classList.remove("hidden");
       resetFaders();
     }
 
@@ -710,7 +725,7 @@
           stageStatus.innerHTML =
             'ピンの先端が指す元の色を<br class="mobile-br" />16色パレットから選択してください';
         } else {
-          btnSubmit.disabled = false;
+          btnAction.disabled = false;
           stageStatus.innerHTML = `ピンの先端が指す元の色を<br class="mobile-br" />${model.label}レバーで推測してください`;
         }
 
@@ -829,9 +844,86 @@
     };
   }
 
-  function formatSignedDelta(prefix, value) {
-    const sign = value > 0 ? "+" : value < 0 ? "-" : "";
-    return `${prefix} ${sign}${Math.abs(value)}`;
+  function applyEasyRevealOverlay(isPerfect) {
+    paletteGrid.classList.add("is-locked");
+    const targetIdx = state.targetPaletteIndex;
+    const pickedIdx = state.selectedPaletteIndex;
+
+    Array.from(paletteGrid.children).forEach((el, idx) => {
+      el.disabled = true;
+      el.classList.remove("selected");
+
+      if (idx === targetIdx) {
+        el.classList.add("palette-correct");
+        if (isPerfect || pickedIdx === targetIdx) {
+          el.classList.add("palette-perfect");
+        }
+        const badge = document.createElement("span");
+        badge.className = "palette-badge palette-badge-correct";
+        badge.textContent = "✓ 正解";
+        el.appendChild(badge);
+      } else if (pickedIdx !== null && idx === pickedIdx) {
+        el.classList.add("palette-wrong-pick");
+        const badge = document.createElement("span");
+        badge.className = "palette-badge palette-badge-pick";
+        badge.textContent = "選択";
+        el.appendChild(badge);
+      } else {
+        el.classList.add("palette-dim");
+      }
+    });
+  }
+
+  function applyFaderRevealOverlay(model, targetRgb) {
+    fadersRow.classList.add("is-locked");
+    const targetChannels = model.fromRgb(targetRgb);
+
+    faderUnits.forEach((unit, slot) => {
+      const track = unit.querySelector(".fader-track");
+      const diffBand = unit.querySelector(".fader-diff-band");
+      const targetMarker = unit.querySelector(".fader-target-marker");
+      const revealNum = unit.querySelector(".fader-reveal-num");
+
+      const guessVal = state.guessChannels[slot];
+      const targetVal = targetChannels[slot];
+      const guessPct = (guessVal / 255) * 100;
+      const targetPct = (targetVal / 255) * 100;
+
+      if (track) {
+        track.setAttribute("tabindex", "-1");
+        track.setAttribute("aria-disabled", "true");
+      }
+
+      if (targetMarker) {
+        targetMarker.style.bottom = `${targetPct}%`;
+        targetMarker.classList.remove("hidden");
+      }
+
+      if (diffBand) {
+        if (guessVal !== targetVal) {
+          const lowPct = Math.min(guessPct, targetPct);
+          const spanPct = Math.abs(targetPct - guessPct);
+          diffBand.style.bottom = `${lowPct}%`;
+          diffBand.style.height = `${spanPct}%`;
+          diffBand.classList.remove("hidden");
+        } else {
+          diffBand.classList.add("hidden");
+        }
+      }
+
+      if (revealNum) {
+        const diff = guessVal - targetVal;
+        if (diff === 0) {
+          revealNum.textContent = `${targetVal} (±0)`;
+          revealNum.classList.add("is-exact");
+        } else {
+          const sign = diff > 0 ? "+" : "";
+          revealNum.textContent = `${guessVal} / ${targetVal} (${sign}${diff})`;
+          revealNum.classList.remove("is-exact");
+        }
+        revealNum.classList.remove("hidden");
+      }
+    });
   }
 
   function finalizeRound(timedOut) {
@@ -853,30 +945,7 @@
       if (state.selectedPaletteIndex === null) {
         unselected = true;
         guessRgb = { r: 0, g: 0, b: 0 };
-        const tLab = rgbToOklab(
-          targetSnapshot.r,
-          targetSnapshot.g,
-          targetSnapshot.b
-        );
-        metrics = {
-          distance: 0,
-          scoreHue: 0,
-          scoreChroma: 0,
-          scoreLight: 0,
-          sHue: 0,
-          sChroma: 0,
-          sLight: 0,
-          score: 0,
-          thetaDeg: 0,
-          wc: 0,
-          relErr: 0,
-          dL: 0,
-          Ct: Math.hypot(tLab.a, tLab.b),
-          Cg: 0,
-          targetLab: tLab,
-          guessLab: null,
-          grayPenalty: false,
-        };
+        metrics = { scoreHue: 0, scoreChroma: 0, scoreLight: 0, score: 0 };
       } else {
         guessRgb = { ...state.palette[state.selectedPaletteIndex] };
         metrics = calculateOklabScore(targetSnapshot, guessRgb);
@@ -887,7 +956,7 @@
       metrics = calculateOklabScore(targetSnapshot, guessRgb);
     }
 
-    const { distance, scoreHue, scoreChroma, scoreLight, score } = metrics;
+    const { scoreHue, scoreChroma, scoreLight, score } = metrics;
     const isPerfect = !unselected && score === 5000;
 
     state.totalScore += score;
@@ -918,74 +987,37 @@
     stageCountry.textContent = formatEntryLabel(currentItem);
     stageCountry.classList.remove("hidden");
 
-    // Show round result panel
-    panelControls.classList.add("hidden");
-    panelEasy.classList.add("hidden");
-    panelResult.classList.remove("hidden");
-
+    // In-place reveal: keep controls/palette visible and locked
+    resultScoreBar.classList.remove("hidden");
     resultScoreEl.textContent = score.toLocaleString();
     badgePerfect.classList.toggle("hidden", !isPerfect);
     badgeUnselected.classList.toggle("hidden", !unselected);
     badgeTimeup.classList.toggle("hidden", !timedOut);
 
+    compareSwatches.classList.remove("hidden");
     swatchTarget.style.backgroundColor = rgbString(targetSnapshot);
-    hexTarget.textContent = rgbToHex(targetSnapshot);
+    rgbTarget.textContent = formatRgbLabel(targetSnapshot);
 
     if (unselected) {
       swatchGuess.style.backgroundColor = "#1a1a1a";
-      hexGuess.textContent = "未選択";
-      deltaREl.textContent = "ΔR —";
-      deltaGEl.textContent = "ΔG —";
-      deltaBEl.textContent = "ΔB —";
-      diffTotal.textContent = "—";
-      oklabThetaVal.textContent = "角度差 θ —";
-      oklabRelVal.textContent = "彩度誤差 r —";
-      oklabDlVal.textContent = "ΔL —";
-      oklabGrayNote.classList.add("hidden");
+      rgbGuess.textContent = "未選択";
     } else {
       swatchGuess.style.backgroundColor = rgbString(guessRgb);
-      hexGuess.textContent = rgbToHex(guessRgb);
-      deltaREl.textContent = formatSignedDelta(
-        "ΔR",
-        guessRgb.r - targetSnapshot.r
-      );
-      deltaGEl.textContent = formatSignedDelta(
-        "ΔG",
-        guessRgb.g - targetSnapshot.g
-      );
-      deltaBEl.textContent = formatSignedDelta(
-        "ΔB",
-        guessRgb.b - targetSnapshot.b
-      );
-      diffTotal.textContent = distance.toFixed(1);
-      oklabThetaVal.textContent = `角度差 θ ${metrics.thetaDeg.toFixed(1)}°`;
-      oklabRelVal.textContent = `彩度誤差 r ${(metrics.relErr * 100).toFixed(0)}%`;
-      oklabDlVal.textContent = `ΔL ${(metrics.dL * 100).toFixed(1)}%`;
-      oklabGrayNote.classList.toggle("hidden", !metrics.grayPenalty);
+      rgbGuess.textContent = formatRgbLabel(guessRgb);
     }
 
-    evalHueVal.textContent = `${scoreHue.toLocaleString()} / 2,000 pt`;
-    evalHueBar.style.width = `${Math.min(100, (scoreHue / 2000) * 100)}%`;
-    evalChromaVal.textContent = `${scoreChroma.toLocaleString()} / 2,000 pt`;
-    evalChromaBar.style.width = `${Math.min(100, (scoreChroma / 2000) * 100)}%`;
-    evalLightVal.textContent = `${scoreLight.toLocaleString()} / 1,000 pt`;
-    evalLightBar.style.width = `${Math.min(100, (scoreLight / 1000) * 100)}%`;
+    if (state.mode === "easy") {
+      easyHead.classList.add("hidden");
+      applyEasyRevealOverlay(isPerfect);
+    } else {
+      previewSection.classList.add("hidden");
+      applyFaderRevealOverlay(model, targetSnapshot);
+    }
 
-    state.lastVizData = {
-      targetRgb: targetSnapshot,
-      guessRgb: unselected ? null : guessRgb,
-      unselected,
-      metrics,
-    };
-
-    setVizTab(state.vizTab);
-    requestAnimationFrame(() => {
-      if (state.phase === "round_result") drawResultVisualizers();
-    });
-
-    btnNext.textContent =
+    btnAction.disabled = false;
+    btnAction.textContent =
       state.roundIndex + 1 < genreCfg.totalRounds
-        ? "次の問題へ"
+        ? "次の問題へ →"
         : "最終結果を見る";
   }
 
@@ -1187,516 +1219,6 @@
     });
   });
 
-  function setVizTab(tab) {
-    state.vizTab = tab === "oklab-map" ? "oklab-map" : "rgb-planes";
-    const isRgb = state.vizTab === "rgb-planes";
-
-    vizPanelRgb.classList.toggle("hidden", !isRgb);
-    vizPanelOklab.classList.toggle("hidden", isRgb);
-
-    vizTabButtons.forEach((btn) => {
-      const active = btn.dataset.vizTab === state.vizTab;
-      btn.classList.toggle("active", active);
-      btn.setAttribute("aria-selected", String(active));
-    });
-
-    if (state.phase === "round_result") {
-      drawResultVisualizers();
-      requestAnimationFrame(() => {
-        if (state.phase === "round_result") drawResultVisualizers();
-      });
-    }
-  }
-
-  function drawPlanePointLabel(ctx, text, px, py, plotRight, plotTop) {
-    ctx.font = "700 9px ui-monospace, SFMono-Regular, Menlo, monospace";
-    const offX = px > plotRight - 14 ? -11 : 9;
-    const offY = py < plotTop + 14 ? 11 : -8;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = "rgba(15, 15, 15, 0.85)";
-    ctx.fillText(text, px + offX + 1, py + offY + 1);
-    ctx.fillStyle = "#f5f5f5";
-    ctx.fillText(text, px + offX, py + offY);
-  }
-
-  function drawSingleRgbPlane(canvas, cfg, targetRgb, guessRgb, unselected) {
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const rect = canvas.getBoundingClientRect();
-    const size = rect.width > 20 ? rect.width : 150;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const targetPx = Math.round(size * dpr);
-
-    if (canvas.width !== targetPx || canvas.height !== targetPx) {
-      canvas.width = targetPx;
-      canvas.height = targetPx;
-    }
-
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, size, size);
-
-    const padL = 20;
-    const padR = 10;
-    const padT = 18;
-    const padB = 18;
-    const plotW = Math.max(40, size - padL - padR);
-    const plotH = Math.max(40, size - padT - padB);
-    const plotLeft = padL;
-    const plotTop = padT;
-    const plotRight = padL + plotW;
-    const plotBottom = padT + plotH;
-
-    // Header title
-    ctx.font = "700 10px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.textBaseline = "middle";
-    ctx.textAlign = "right";
-    ctx.fillStyle = cfg.xColor;
-    ctx.fillText(cfg.xLabel, size * 0.5 - 6, 9);
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#737373";
-    ctx.fillText("×", size * 0.5, 9);
-    ctx.textAlign = "left";
-    ctx.fillStyle = cfg.yColor;
-    ctx.fillText(cfg.yLabel, size * 0.5 + 6, 9);
-
-    // Subtle 2-axis gradient background inside plot area
-    ctx.fillStyle = "#141414";
-    ctx.fillRect(plotLeft, plotTop, plotW, plotH);
-
-    const gradX = ctx.createLinearGradient(plotLeft, 0, plotRight, 0);
-    gradX.addColorStop(0, "rgba(0,0,0,0)");
-    gradX.addColorStop(1, cfg.xFill);
-    ctx.fillStyle = gradX;
-    ctx.fillRect(plotLeft, plotTop, plotW, plotH);
-
-    const gradY = ctx.createLinearGradient(0, plotBottom, 0, plotTop);
-    gradY.addColorStop(0, "rgba(0,0,0,0)");
-    gradY.addColorStop(1, cfg.yFill);
-    ctx.fillStyle = gradY;
-    ctx.fillRect(plotLeft, plotTop, plotW, plotH);
-
-    // Grid lines (0, 128, 255)
-    const toPxX = (val) => plotLeft + (val / 255) * plotW;
-    const toPxY = (val) => plotBottom - (val / 255) * plotH;
-    const midX = toPxX(128);
-    const midY = toPxY(128);
-
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.09)";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(midX, plotTop);
-    ctx.lineTo(midX, plotBottom);
-    ctx.moveTo(plotLeft, midY);
-    ctx.lineTo(plotRight, midY);
-    ctx.stroke();
-
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
-    ctx.strokeRect(plotLeft, plotTop, plotW, plotH);
-
-    // Gray axis diagonal (X == Y)
-    ctx.save();
-    ctx.setLineDash([4, 3]);
-    ctx.strokeStyle = "rgba(212, 212, 212, 0.55)";
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(plotLeft, plotBottom);
-    ctx.lineTo(plotRight, plotTop);
-    ctx.stroke();
-    ctx.restore();
-
-    // Axis ticks (0, 128, 255)
-    ctx.font = "500 8px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.fillStyle = "#8a8a8a";
-    ctx.textAlign = "right";
-    ctx.textBaseline = "middle";
-    ctx.fillText("255", plotLeft - 3, plotTop + 3);
-    ctx.fillText("128", plotLeft - 3, midY);
-    ctx.fillText("0", plotLeft - 3, plotBottom - 2);
-
-    ctx.textAlign = "center";
-    ctx.textBaseline = "top";
-    ctx.fillText("0", plotLeft + 2, plotBottom + 3);
-    ctx.fillText("128", midX, plotBottom + 3);
-    ctx.fillText("255", plotRight - 4, plotBottom + 3);
-
-    const txVal = targetRgb[cfg.xKey];
-    const tyVal = targetRgb[cfg.yKey];
-    const tx = toPxX(txVal);
-    const ty = toPxY(tyVal);
-
-    if (!unselected && guessRgb) {
-      const gxVal = guessRgb[cfg.xKey];
-      const gyVal = guessRgb[cfg.yKey];
-      const gx = toPxX(gxVal);
-      const gy = toPxY(gyVal);
-
-      // Axis projection guides
-      ctx.save();
-      ctx.setLineDash([2, 2]);
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(tx, ty);
-      ctx.lineTo(tx, plotBottom);
-      ctx.moveTo(tx, ty);
-      ctx.lineTo(plotLeft, ty);
-      ctx.moveTo(gx, gy);
-      ctx.lineTo(gx, plotBottom);
-      ctx.moveTo(gx, gy);
-      ctx.lineTo(plotLeft, gy);
-      ctx.stroke();
-      ctx.restore();
-
-      // Error vector line (Guess -> Target)
-      const dx = tx - gx;
-      const dy = ty - gy;
-      const distPx = Math.hypot(dx, dy);
-      if (distPx > 2) {
-        ctx.save();
-        ctx.setLineDash([3, 2]);
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.8)";
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.moveTo(gx, gy);
-        ctx.lineTo(tx, ty);
-        ctx.stroke();
-        ctx.restore();
-
-        if (distPx > 12) {
-          const ang = Math.atan2(dy, dx);
-          const headLen = 5.5;
-          ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
-          ctx.beginPath();
-          ctx.moveTo(tx - Math.cos(ang) * 5, ty - Math.sin(ang) * 5);
-          ctx.lineTo(
-            tx - Math.cos(ang) * (5 + headLen) + Math.sin(ang) * 3,
-            ty - Math.sin(ang) * (5 + headLen) - Math.cos(ang) * 3
-          );
-          ctx.lineTo(
-            tx - Math.cos(ang) * (5 + headLen) - Math.sin(ang) * 3,
-            ty - Math.sin(ang) * (5 + headLen) + Math.cos(ang) * 3
-          );
-          ctx.closePath();
-          ctx.fill();
-        }
-      }
-
-      // Guess diamond (G)
-      const r = 5;
-      ctx.beginPath();
-      ctx.moveTo(gx, gy - r);
-      ctx.lineTo(gx + r, gy);
-      ctx.lineTo(gx, gy + r);
-      ctx.lineTo(gx - r, gy);
-      ctx.closePath();
-      ctx.fillStyle = rgbString(guessRgb);
-      ctx.fill();
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = "#e5e5e5";
-      ctx.stroke();
-      drawPlanePointLabel(ctx, "G", gx, gy, plotRight, plotTop);
-    }
-
-    // Target circle (T)
-    ctx.fillStyle = rgbString(targetRgb);
-    ctx.beginPath();
-    ctx.arc(tx, ty, 5.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = "#ffffff";
-    ctx.stroke();
-    ctx.lineWidth = 0.8;
-    ctx.strokeStyle = "#111111";
-    ctx.stroke();
-    drawPlanePointLabel(ctx, "T", tx, ty, plotRight, plotTop);
-  }
-
-  function drawRgbPlanes() {
-    if (!state.lastVizData) return;
-    const { targetRgb, guessRgb, unselected } = state.lastVizData;
-    const planes = [
-      {
-        canvas: canvasPlaneRg,
-        xKey: "r",
-        yKey: "g",
-        xLabel: "R",
-        yLabel: "G",
-        xColor: "#f87171",
-        yColor: "#4ade80",
-        xFill: "rgba(239, 68, 68, 0.14)",
-        yFill: "rgba(34, 197, 94, 0.14)",
-      },
-      {
-        canvas: canvasPlaneGb,
-        xKey: "g",
-        yKey: "b",
-        xLabel: "G",
-        yLabel: "B",
-        xColor: "#4ade80",
-        yColor: "#60a5fa",
-        xFill: "rgba(34, 197, 94, 0.14)",
-        yFill: "rgba(59, 130, 246, 0.14)",
-      },
-      {
-        canvas: canvasPlaneBr,
-        xKey: "b",
-        yKey: "r",
-        xLabel: "B",
-        yLabel: "R",
-        xColor: "#60a5fa",
-        yColor: "#f87171",
-        xFill: "rgba(59, 130, 246, 0.14)",
-        yFill: "rgba(239, 68, 68, 0.14)",
-      },
-    ];
-
-    for (const cfg of planes) {
-      drawSingleRgbPlane(cfg.canvas, cfg, targetRgb, guessRgb, unselected);
-    }
-  }
-
-  function drawOklabMap() {
-    if (!state.lastVizData) return;
-    const { targetRgb, guessRgb, unselected, metrics } = state.lastVizData;
-    const { targetLab, guessLab, Ct, Cg } = metrics;
-
-    // Update Lightness (L) vertical bar markers
-    const ltPct = Math.max(0, Math.min(100, targetLab.L * 100));
-    oklabLMarkerTarget.style.bottom = `${ltPct.toFixed(1)}%`;
-    oklabLTargetVal.textContent = `T: ${Math.round(ltPct)}%`;
-
-    if (!unselected && guessLab) {
-      const lgPct = Math.max(0, Math.min(100, guessLab.L * 100));
-      oklabLMarkerGuess.classList.remove("hidden");
-      oklabLMarkerGuess.style.bottom = `${lgPct.toFixed(1)}%`;
-      oklabLGuessVal.textContent = `G: ${Math.round(lgPct)}%`;
-    } else {
-      oklabLMarkerGuess.classList.add("hidden");
-      oklabLGuessVal.textContent = "G: —";
-    }
-
-    if (!canvasOklabAb) return;
-    const ctx = canvasOklabAb.getContext("2d");
-    if (!ctx) return;
-
-    const rect = canvasOklabAb.getBoundingClientRect();
-    const width = rect.width > 20 ? rect.width : 240;
-    const height = rect.height > 20 ? rect.height : 196;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const targetW = Math.round(width * dpr);
-    const targetH = Math.round(height * dpr);
-
-    if (canvasOklabAb.width !== targetW || canvasOklabAb.height !== targetH) {
-      canvasOklabAb.width = targetW;
-      canvasOklabAb.height = targetH;
-    }
-
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, width, height);
-
-    const cx = width * 0.5;
-    const cy = height * 0.5;
-    const radiusPx = Math.max(40, Math.min(width, height) * 0.5 - 24);
-    const maxLabR = Math.min(0.4, Math.max(0.24, Ct * 1.28, Cg * 1.28));
-    const scale = radiusPx / maxLabR;
-
-    // Outer subtle radial tint
-    const bgGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, radiusPx);
-    bgGrad.addColorStop(0, "rgba(128, 128, 128, 0.16)");
-    bgGrad.addColorStop(1, "rgba(30, 30, 30, 0.04)");
-    ctx.fillStyle = bgGrad;
-    ctx.beginPath();
-    ctx.arc(cx, cy, radiusPx, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Concentric reference rings
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
-    ctx.lineWidth = 1;
-    for (const frac of [0.5, 1]) {
-      ctx.beginPath();
-      ctx.arc(cx, cy, radiusPx * frac, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    // Gray penalty threshold rings (0.015 zero-score / 0.035 full weight)
-    const zeroRingPx = 0.015 * scale;
-    const rampRingPx = 0.035 * scale;
-    ctx.fillStyle = "rgba(239, 68, 68, 0.12)";
-    ctx.beginPath();
-    ctx.arc(cx, cy, zeroRingPx, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.save();
-    ctx.setLineDash([2, 2]);
-    ctx.strokeStyle = "rgba(252, 165, 165, 0.45)";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(cx, cy, rampRingPx, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-
-    // Axes (+a right, -a left, +b up, -b down)
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(cx - radiusPx, cy);
-    ctx.lineTo(cx + radiusPx, cy);
-    ctx.moveTo(cx, cy - radiusPx);
-    ctx.lineTo(cx, cy + radiusPx);
-    ctx.stroke();
-
-    // Axis hue landmarks
-    const landmarks = [
-      { x: cx + radiusPx + 11, y: cy, color: "#f472b6", text: "+a" },
-      { x: cx - radiusPx - 11, y: cy, color: "#4ade80", text: "-a" },
-      { x: cx, y: cy - radiusPx - 10, color: "#facc15", text: "+b" },
-      { x: cx, y: cy + radiusPx + 11, color: "#60a5fa", text: "-b" },
-    ];
-    ctx.font = "700 9px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    for (const lm of landmarks) {
-      ctx.fillStyle = lm.color;
-      ctx.fillText(lm.text, lm.x, lm.y);
-    }
-
-    // Center GRAY dot & label
-    ctx.fillStyle = "#a3a3a3";
-    ctx.beginPath();
-    ctx.arc(cx, cy, 2.8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.font = "700 8px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.fillStyle = "#a3a3a3";
-    ctx.fillText("GRAY", cx + 14, cy + 9);
-
-    const tx = cx + targetLab.a * scale;
-    const ty = cy - targetLab.b * scale;
-    const gx = !unselected && guessLab ? cx + guessLab.a * scale : null;
-    const gy = !unselected && guessLab ? cy - guessLab.b * scale : null;
-
-    // Target chroma dead-zone ring (r = 0.12 * max(Ct, 0.04))
-    const deadZonePx = 0.12 * Math.max(Ct, 0.04) * scale;
-    ctx.save();
-    ctx.setLineDash([2, 2]);
-    ctx.strokeStyle = "rgba(52, 211, 153, 0.55)";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(tx, ty, deadZonePx, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-
-    // Highlighted angle arc theta between target & guess vectors
-    if (
-      !unselected &&
-      guessLab &&
-      Ct > 0.005 &&
-      Cg > 0.005
-    ) {
-      const angT = Math.atan2(-targetLab.b, targetLab.a);
-      const angG = Math.atan2(-guessLab.b, guessLab.a);
-      const deltaAng =
-        ((angG - angT + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
-      const arcRadius = Math.max(
-        14,
-        Math.min(radiusPx * 0.52, Math.min(Ct, Cg) * scale * 0.65)
-      );
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.arc(cx, cy, arcRadius, angT, angT + deltaAng, deltaAng < 0);
-      ctx.closePath();
-      ctx.fillStyle = "rgba(167, 139, 250, 0.2)";
-      ctx.fill();
-
-      ctx.beginPath();
-      ctx.arc(cx, cy, arcRadius, angT, angT + deltaAng, deltaAng < 0);
-      ctx.strokeStyle = "rgba(196, 181, 253, 0.85)";
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // Solid vector to Target
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.lineTo(tx, ty);
-    ctx.stroke();
-
-    // Dashed vector to Guess
-    if (gx !== null && gy !== null) {
-      ctx.save();
-      ctx.setLineDash([4, 3]);
-      ctx.strokeStyle = "#d4d4d4";
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(gx, gy);
-      ctx.stroke();
-      ctx.restore();
-
-      // Guess diamond
-      const r = 5;
-      ctx.beginPath();
-      ctx.moveTo(gx, gy - r);
-      ctx.lineTo(gx + r, gy);
-      ctx.lineTo(gx, gy + r);
-      ctx.lineTo(gx - r, gy);
-      ctx.closePath();
-      ctx.fillStyle = rgbString(guessRgb);
-      ctx.fill();
-      ctx.lineWidth = 1.6;
-      ctx.strokeStyle = "#e5e5e5";
-      ctx.stroke();
-
-      ctx.font = "700 9px ui-monospace, SFMono-Regular, Menlo, monospace";
-      ctx.fillStyle = "#f5f5f5";
-      ctx.fillText("G", gx + 9, gy - 8);
-    }
-
-    // Target circle
-    ctx.fillStyle = rgbString(targetRgb);
-    ctx.beginPath();
-    ctx.arc(tx, ty, 5.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = "#ffffff";
-    ctx.stroke();
-    ctx.lineWidth = 0.8;
-    ctx.strokeStyle = "#111111";
-    ctx.stroke();
-
-    ctx.font = "700 9px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.fillStyle = "#ffffff";
-    ctx.fillText("T", tx + 9, ty - 8);
-  }
-
-  function drawResultVisualizers() {
-    if (!state.lastVizData) return;
-    if (state.vizTab === "oklab-map") {
-      drawOklabMap();
-    } else {
-      drawRgbPlanes();
-    }
-  }
-
-  vizTabButtons.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      setVizTab(btn.dataset.vizTab);
-    });
-  });
-
-  window.addEventListener("resize", () => {
-    if (state.phase === "round_result") {
-      drawResultVisualizers();
-    }
-  });
-
   // Navigation buttons
   document.querySelectorAll(".mode-card").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -1718,22 +1240,17 @@
     showScreen(screenTitle);
   });
 
-  btnSubmit.addEventListener("click", () => {
-    finalizeRound(false);
-  });
-
-  btnEasySubmit.addEventListener("click", () => {
-    finalizeRound(false);
-  });
-
-  btnNext.addEventListener("click", () => {
-    if (state.phase !== "round_result") return;
-    const totalRounds = getGenreConfig().totalRounds;
-    if (state.roundIndex + 1 < totalRounds) {
-      state.roundIndex += 1;
-      startRound();
-    } else {
-      showFinalScreen();
+  btnAction.addEventListener("click", () => {
+    if (state.phase === "guessing") {
+      finalizeRound(false);
+    } else if (state.phase === "round_result") {
+      const totalRounds = getGenreConfig().totalRounds;
+      if (state.roundIndex + 1 < totalRounds) {
+        state.roundIndex += 1;
+        startRound();
+      } else {
+        showFinalScreen();
+      }
     }
   });
 

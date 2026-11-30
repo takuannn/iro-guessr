@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>色GUESSR | RGB Fader Challenge</title>
-  <link rel="stylesheet" href="style.css?v=18" />
+  <link rel="stylesheet" href="style.css?v=19" />
 </head>
 <body>
   <div class="app-shell">
@@ -194,11 +194,27 @@
           </div>
         </section>
 
-        <!-- 右: RGB入力 or 結果パネル -->
+        <!-- 右: RGB入力 & シームレス答え合わせパネル -->
         <section class="control-card">
-          <!-- 推測中パネル -->
+          <!-- 答え合わせ時のみ表示するスコアバー -->
+          <div id="result-score-bar" class="result-score-bar hidden">
+            <div class="result-score-wrap">
+              <span class="result-score-label">獲得スコア</span>
+              <div class="result-score-value">
+                <span id="result-score">0</span>
+                <span class="result-score-unit">/ 5,000 pt</span>
+              </div>
+            </div>
+            <div class="result-badges">
+              <span id="badge-perfect" class="badge-perfect hidden">PERFECT!</span>
+              <span id="badge-unselected" class="badge-unselected hidden">未選択</span>
+              <span id="badge-timeup" class="badge-timeup hidden">TIME UP</span>
+            </div>
+          </div>
+
+          <!-- ノーマル / ハード用レバーパネル -->
           <div id="panel-controls" class="panel-controls">
-            <div class="faders-row">
+            <div id="faders-row" class="faders-row">
               <div class="fader-unit ch-r" data-slot="0">
                 <span class="fader-limit">255</span>
                 <div
@@ -215,12 +231,18 @@
                     <div class="fader-fill" style="height: 50.2%;"></div>
                   </div>
                   <div class="fader-ticks" aria-hidden="true"></div>
+                  <div class="fader-diff-band hidden" aria-hidden="true"></div>
                   <div class="fader-thumb" style="bottom: 50.2%;">
                     <span class="thumb-grip"></span>
+                  </div>
+                  <div class="fader-target-marker hidden" aria-hidden="true">
+                    <span class="fader-target-tri"></span>
+                    <span class="fader-target-line"></span>
                   </div>
                 </div>
                 <span class="fader-limit">0</span>
                 <span class="fader-channel">R</span>
+                <div class="fader-reveal-num hidden" aria-live="polite"></div>
               </div>
 
               <div class="fader-unit ch-g" data-slot="1">
@@ -239,12 +261,18 @@
                     <div class="fader-fill" style="height: 50.2%;"></div>
                   </div>
                   <div class="fader-ticks" aria-hidden="true"></div>
+                  <div class="fader-diff-band hidden" aria-hidden="true"></div>
                   <div class="fader-thumb" style="bottom: 50.2%;">
                     <span class="thumb-grip"></span>
+                  </div>
+                  <div class="fader-target-marker hidden" aria-hidden="true">
+                    <span class="fader-target-tri"></span>
+                    <span class="fader-target-line"></span>
                   </div>
                 </div>
                 <span class="fader-limit">0</span>
                 <span class="fader-channel">G</span>
+                <div class="fader-reveal-num hidden" aria-live="polite"></div>
               </div>
 
               <div class="fader-unit ch-b" data-slot="2">
@@ -263,16 +291,22 @@
                     <div class="fader-fill" style="height: 50.2%;"></div>
                   </div>
                   <div class="fader-ticks" aria-hidden="true"></div>
+                  <div class="fader-diff-band hidden" aria-hidden="true"></div>
                   <div class="fader-thumb" style="bottom: 50.2%;">
                     <span class="thumb-grip"></span>
+                  </div>
+                  <div class="fader-target-marker hidden" aria-hidden="true">
+                    <span class="fader-target-tri"></span>
+                    <span class="fader-target-line"></span>
                   </div>
                 </div>
                 <span class="fader-limit">0</span>
                 <span class="fader-channel">B</span>
+                <div class="fader-reveal-num hidden" aria-live="polite"></div>
               </div>
             </div>
 
-            <div class="preview-section">
+            <div id="preview-section" class="preview-section">
               <div class="preview-label">プレビュー</div>
               <div id="preview-box" class="preview-box">
                 <div id="preview-swatch" class="preview-swatch"></div>
@@ -282,152 +316,36 @@
                 </div>
               </div>
             </div>
-
-            <button id="btn-submit" type="button" class="btn-primary btn-submit">決定する</button>
           </div>
 
           <!-- イージーモード（16色パレット）パネル -->
           <div id="panel-easy" class="panel-easy hidden">
-            <div class="easy-head">
+            <div id="easy-head" class="easy-head">
               <span class="easy-title">カラーパレット（16色）</span>
               <span class="easy-sub">正解だと思う色を選択してください</span>
             </div>
             <div id="palette-grid" class="palette-grid" role="radiogroup" aria-label="16色カラーパレット"></div>
-            <button id="btn-easy-submit" type="button" class="btn-primary btn-submit" disabled>決定する</button>
           </div>
 
-          <!-- 各問の結果パネル -->
-          <div id="panel-result" class="panel-result hidden">
-            <div class="result-top">
-              <div class="result-score-wrap">
-                <span class="result-score-label">獲得スコア</span>
-                <div class="result-score-value">
-                  <span id="result-score">0</span>
-                  <span class="result-score-unit">/ 5,000 点</span>
-                </div>
+          <!-- 答え合わせ時の並列色比較 -->
+          <div id="compare-swatches" class="compare-swatches hidden">
+            <div class="compare-item">
+              <div class="compare-head">
+                <span class="compare-label">あなたの色</span>
+                <code id="rgb-guess" class="compare-rgb">RGB(128, 128, 128)</code>
               </div>
-              <div class="result-badges">
-                <span id="badge-perfect" class="badge-perfect hidden">PERFECT!</span>
-                <span id="badge-unselected" class="badge-unselected hidden">未選択</span>
-                <span id="badge-timeup" class="badge-timeup hidden">TIME UP</span>
-              </div>
+              <div id="swatch-guess" class="compare-chip"></div>
             </div>
-
-            <div class="compare-swatches">
-              <div class="compare-item">
-                <div class="compare-head">
-                  <span class="compare-label">正解の色</span>
-                  <code id="hex-target" class="compare-hex">#000000</code>
-                </div>
-                <div id="swatch-target" class="compare-chip"></div>
+            <div class="compare-item">
+              <div class="compare-head">
+                <span class="compare-label">正解の色</span>
+                <code id="rgb-target" class="compare-rgb">RGB(0, 0, 0)</code>
               </div>
-              <div class="compare-item">
-                <div class="compare-head">
-                  <span class="compare-label">推測した色</span>
-                  <code id="hex-guess" class="compare-hex">#808080</code>
-                </div>
-                <div id="swatch-guess" class="compare-chip"></div>
-              </div>
+              <div id="swatch-target" class="compare-chip"></div>
             </div>
-
-            <div class="eval-metrics eval-metrics-3">
-              <div class="eval-metric-item">
-                <div class="eval-metric-head">
-                  <span class="eval-metric-label">色相（色味の一致）</span>
-                  <strong id="eval-hue-val" class="eval-metric-val">0 / 2,000 pt</strong>
-                </div>
-                <div class="eval-bar-track">
-                  <div id="eval-hue-bar" class="eval-bar-fill eval-bar-hue" style="width: 0%;"></div>
-                </div>
-              </div>
-              <div class="eval-metric-item">
-                <div class="eval-metric-head">
-                  <span class="eval-metric-label">彩度（鮮やかさ・距離）</span>
-                  <strong id="eval-chroma-val" class="eval-metric-val">0 / 2,000 pt</strong>
-                </div>
-                <div class="eval-bar-track">
-                  <div id="eval-chroma-bar" class="eval-bar-fill eval-bar-chroma" style="width: 0%;"></div>
-                </div>
-              </div>
-              <div class="eval-metric-item">
-                <div class="eval-metric-head">
-                  <span class="eval-metric-label">明度（明るさ）</span>
-                  <strong id="eval-light-val" class="eval-metric-val">0 / 1,000 pt</strong>
-                </div>
-                <div class="eval-bar-track">
-                  <div id="eval-light-bar" class="eval-bar-fill eval-bar-light" style="width: 0%;"></div>
-                </div>
-              </div>
-            </div>
-
-            <div class="viz-card">
-              <div class="viz-top-bar">
-                <div class="viz-tabs" role="tablist" aria-label="誤差ビジュアライザー切替">
-                  <button type="button" id="tab-rgb-planes" class="viz-tab-btn active" role="tab" aria-selected="true" data-viz-tab="rgb-planes">RGB 3軸平面</button>
-                  <button type="button" id="tab-oklab-map" class="viz-tab-btn" role="tab" aria-selected="false" data-viz-tab="oklab-map">OKLab 採点マップ</button>
-                </div>
-                <div class="cube-legend">
-                  <span class="legend-item"><span class="legend-dot legend-target"></span>T 正解</span>
-                  <span class="legend-item"><span class="legend-dot legend-guess"></span>G 推測</span>
-                </div>
-              </div>
-
-              <div id="viz-panel-rgb" class="viz-panel" role="tabpanel" aria-labelledby="tab-rgb-planes">
-                <div class="rgb-planes-grid">
-                  <div class="rgb-plane-item">
-                    <canvas id="canvas-plane-rg" width="160" height="160" class="rgb-plane-canvas" aria-label="R対G 投影平面"></canvas>
-                  </div>
-                  <div class="rgb-plane-item">
-                    <canvas id="canvas-plane-gb" width="160" height="160" class="rgb-plane-canvas" aria-label="G対B 投影平面"></canvas>
-                  </div>
-                  <div class="rgb-plane-item">
-                    <canvas id="canvas-plane-br" width="160" height="160" class="rgb-plane-canvas" aria-label="B対R 投影平面"></canvas>
-                  </div>
-                </div>
-                <div class="viz-footer">
-                  <div class="viz-deltas">
-                    <span id="delta-r" class="delta-chip delta-r">ΔR —</span>
-                    <span id="delta-g" class="delta-chip delta-g">ΔG —</span>
-                    <span id="delta-b" class="delta-chip delta-b">ΔB —</span>
-                  </div>
-                  <span class="cube-delta-wrap">RGB誤差 Δ <strong id="diff-total">0.0</strong></span>
-                </div>
-              </div>
-
-              <div id="viz-panel-oklab" class="viz-panel hidden" role="tabpanel" aria-labelledby="tab-oklab-map">
-                <div class="oklab-layout">
-                  <div class="oklab-ab-wrap">
-                    <canvas id="canvas-oklab-ab" width="240" height="200" class="oklab-ab-canvas" aria-label="OKLab 色度平面 a-b マップ"></canvas>
-                  </div>
-                  <div class="oklab-l-panel">
-                    <span class="oklab-l-title">明度 L</span>
-                    <div class="oklab-l-bar-wrap">
-                      <span class="oklab-l-edge">100%</span>
-                      <div class="oklab-l-track">
-                        <div id="oklab-l-marker-target" class="oklab-l-marker oklab-l-target" title="正解明度 Lt"><span>T</span></div>
-                        <div id="oklab-l-marker-guess" class="oklab-l-marker oklab-l-guess" title="推測明度 Lg"><span>G</span></div>
-                      </div>
-                      <span class="oklab-l-edge">0%</span>
-                    </div>
-                    <div class="oklab-l-vals">
-                      <span id="oklab-l-target-val">T: —</span>
-                      <span id="oklab-l-guess-val">G: —</span>
-                    </div>
-                  </div>
-                </div>
-                <div class="viz-footer">
-                  <div class="viz-deltas">
-                    <span id="oklab-theta-val" class="delta-chip">角度差 θ —</span>
-                    <span id="oklab-rel-val" class="delta-chip">彩度誤差 r —</span>
-                    <span id="oklab-dl-val" class="delta-chip">ΔL —</span>
-                  </div>
-                  <span id="oklab-gray-note" class="oklab-gray-note hidden">無彩色ペナルティ適用</span>
-                </div>
-              </div>
-            </div>
-
-            <button id="btn-next" type="button" class="btn-primary btn-next">次の問題へ</button>
           </div>
+
+          <button id="btn-action" type="button" class="btn-primary btn-submit">決定する</button>
         </section>
       </main>
     </section>
@@ -457,8 +375,8 @@
     </section>
   </div>
 
-  <script src="flags.js?v=18"></script>
-  <script src="paintings.js?v=18"></script>
-  <script src="app.js?v=18"></script>
+  <script src="flags.js?v=19"></script>
+  <script src="paintings.js?v=19"></script>
+  <script src="app.js?v=19"></script>
 </body>
 </html>
