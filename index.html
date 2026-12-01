@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>色GUESSR | RGB Fader Challenge</title>
-  <link rel="stylesheet" href="style.css?v=20" />
+  <link rel="stylesheet" href="style.css?v=21" />
 </head>
 <body>
   <div class="app-shell">
@@ -14,37 +14,22 @@
         <div class="title-top-row">
           <div class="title-badges">
             <span class="title-badge">PROTOTYPE</span>
-            <span id="title-model-badge" class="title-badge title-model-badge">RGB</span>
           </div>
-          <button
-            id="btn-settings"
-            type="button"
-            class="btn-icon-gear"
-            aria-label="設定"
-            aria-expanded="false"
-            aria-controls="settings-panel"
-          >
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="3"></circle>
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-            </svg>
-          </button>
-        </div>
-
-        <div id="settings-panel" class="settings-panel hidden" role="dialog" aria-label="設定">
-          <div class="settings-header">
-            <span class="settings-title">設定</span>
-            <button id="btn-settings-close" type="button" class="btn-settings-close" aria-label="設定を閉じる">×</button>
-          </div>
-          <div class="settings-group">
-            <span class="settings-label">カラーモデル</span>
-            <div class="segmented-control" role="group" aria-label="カラーモデル選択">
-              <button type="button" class="seg-btn active" data-color-model="rgb">RGB</button>
-              <button type="button" class="seg-btn" data-color-model="cym">CYM</button>
-            </div>
-            <p id="settings-model-hint" class="settings-hint">
-              RGB（光の三原色: 赤・緑・青）で推測します。
-            </p>
+          <div class="model-switch-wrap">
+            <span class="model-switch-label">カラーモデル切替</span>
+            <button
+              id="btn-model-switch"
+              type="button"
+              class="model-slide-switch"
+              role="switch"
+              aria-checked="false"
+              aria-label="カラーモデルをRGBとCYMで切り替え"
+              data-model="rgb"
+            >
+              <span class="slide-thumb" aria-hidden="true"></span>
+              <span class="slide-option slide-opt-rgb">RGB</span>
+              <span class="slide-option slide-opt-cym">CYM</span>
+            </button>
           </div>
         </div>
 
@@ -375,8 +360,8 @@
     </section>
   </div>
 
-  <script src="flags.js?v=20"></script>
-  <script src="paintings.js?v=20"></script>
-  <script src="app.js?v=20"></script>
+  <script src="flags.js?v=21"></script>
+  <script src="paintings.js?v=21"></script>
+  <script src="app.js?v=21"></script>
 </body>
 </html>

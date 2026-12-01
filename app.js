@@ -86,18 +86,11 @@
   const screenPlay = document.getElementById("screen-play");
   const screenFinal = document.getElementById("screen-final");
 
-  // Title & Settings
-  const btnSettings = document.getElementById("btn-settings");
-  const btnSettingsClose = document.getElementById("btn-settings-close");
-  const settingsPanel = document.getElementById("settings-panel");
-  const colorModelButtons = Array.from(
-    document.querySelectorAll("[data-color-model]")
-  );
-  const titleModelBadge = document.getElementById("title-model-badge");
+  // Title & Color Model Switch
+  const btnModelSwitch = document.getElementById("btn-model-switch");
   const titleDescModel = document.getElementById("title-desc-model");
   const hardDescModel = document.getElementById("hard-desc-model");
   const rulesModelText = document.getElementById("rules-model-text");
-  const settingsModelHint = document.getElementById("settings-model-hint");
 
   // Genre Screen
   const btnGenreBack = document.getElementById("btn-genre-back");
@@ -208,17 +201,17 @@
   function applyColorModelUI() {
     const model = getActiveModel();
 
-    colorModelButtons.forEach((btn) => {
-      const isSelected = btn.dataset.colorModel === state.colorModel;
-      btn.classList.toggle("active", isSelected);
-      btn.setAttribute("aria-pressed", String(isSelected));
-    });
+    if (btnModelSwitch) {
+      btnModelSwitch.dataset.model = state.colorModel;
+      btnModelSwitch.setAttribute(
+        "aria-checked",
+        String(state.colorModel === "cym")
+      );
+    }
 
-    titleModelBadge.textContent = model.label;
     titleDescModel.textContent = model.label;
     hardDescModel.textContent = model.label;
     rulesModelText.textContent = `カラーモデル: ${model.label}`;
-    settingsModelHint.textContent = model.hint;
 
     faderUnits.forEach((unit, idx) => {
       const ch = model.channels[idx];
@@ -229,11 +222,6 @@
       const track = unit.querySelector(".fader-track");
       if (track) track.setAttribute("aria-label", ch.aria);
     });
-  }
-
-  function setSettingsOpen(open) {
-    settingsPanel.classList.toggle("hidden", !open);
-    btnSettings.setAttribute("aria-expanded", String(open));
   }
 
   function showScreen(screen) {
@@ -919,13 +907,15 @@
       targetRgb.b === guessRgb.b;
 
     const darkFactor = Math.max(0, Math.min(1, (0.35 - t.L) / 0.2));
-    const hueDeadzone = 8 + 6 * darkFactor;
+    const lowChromaFactor = Math.max(0, Math.min(1, (0.1 - Ct) / 0.06));
+    const hueDeadzone = 8 + 6 * darkFactor + 10 * lowChromaFactor;
     const chromaFloor = 0.04 + 0.02 * darkFactor;
     const chromaRatio = Cg / Math.max(Ct, 0.001);
 
+    let cosTheta = 0;
     let thetaDeg = 0;
     if (Ct > 0 && Cg > 0) {
-      const cosTheta = Math.max(
+      cosTheta = Math.max(
         -1,
         Math.min(1, (t.a * g.a + t.b * g.b) / (Ct * Cg))
       );
@@ -951,7 +941,8 @@
 
     const relErr =
       Math.hypot(t.a - g.a, t.b - g.b) / Math.max(Ct, chromaFloor);
-    const rMax = Cg > Ct ? 1.8 : 1.0;
+    const rMaxBlend = Math.max(0, Math.min(1, (chromaRatio - 0.3) / 0.7));
+    const rMax = 1.0 + 0.8 * rMaxBlend * Math.max(0, cosTheta);
     const rEff = Math.max(0, relErr - 0.12);
     const sChroma = Math.max(0, 1 - Math.pow(rEff / (rMax - 0.12), 1.3));
 
@@ -1236,7 +1227,6 @@
   }
 
   function openGenreScreen(mode) {
-    setSettingsOpen(false);
     state.mode = mode;
     state.phase = "genre";
     const model = getActiveModel();
@@ -1247,7 +1237,6 @@
   }
 
   function startGame(mode, genre) {
-    setSettingsOpen(false);
     state.mode = mode;
     state.genre = genre;
     screenPlay.classList.toggle("mode-hard", state.mode === "hard");
@@ -1260,41 +1249,15 @@
     startRound();
   }
 
-  // Settings events
-  btnSettings.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const isHidden = settingsPanel.classList.contains("hidden");
-    setSettingsOpen(isHidden);
-  });
-
-  btnSettingsClose.addEventListener("click", () => {
-    setSettingsOpen(false);
-  });
-
-  colorModelButtons.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const nextModel = btn.dataset.colorModel === "cym" ? "cym" : "rgb";
+  // Color model slide switch event
+  if (btnModelSwitch) {
+    btnModelSwitch.addEventListener("click", () => {
+      const nextModel = state.colorModel === "cym" ? "rgb" : "cym";
       state.colorModel = nextModel;
       saveColorModel(nextModel);
       applyColorModelUI();
     });
-  });
-
-  document.addEventListener("click", (e) => {
-    if (
-      !settingsPanel.classList.contains("hidden") &&
-      !settingsPanel.contains(e.target) &&
-      !btnSettings.contains(e.target)
-    ) {
-      setSettingsOpen(false);
-    }
-  });
-
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !settingsPanel.classList.contains("hidden")) {
-      setSettingsOpen(false);
-    }
-  });
+  }
 
   // Fader pointer & keyboard interaction
   function valueFromPointer(track, clientY) {
