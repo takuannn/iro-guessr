@@ -234,12 +234,6 @@ body {
   white-space: nowrap;
 }
 
-.mode-tag-new {
-  color: #fde68a;
-  border-color: rgba(245, 158, 11, 0.45);
-  background: rgba(245, 158, 11, 0.12);
-}
-
 .mode-body {
   margin: 0;
   font-size: 0.86rem;
@@ -250,11 +244,20 @@ body {
 .rules-summary {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 20px;
+  gap: 8px 16px;
   padding-top: 16px;
   border-top: 1px solid var(--border-subtle);
   color: var(--text-muted);
-  font-size: 0.82rem;
+  font-size: 0.78rem;
+}
+
+.rules-summary span {
+  white-space: nowrap;
+}
+
+#rules-model-text {
+  display: inline-block;
+  min-width: 112px;
 }
 
 /* Genre Selection Screen */
@@ -1442,6 +1445,10 @@ body {
   .title-desc {
     font-size: 0.84rem;
     margin-bottom: 14px;
+  }
+
+  .rules-summary span {
+    white-space: normal;
   }
 
   .mode-grid,
