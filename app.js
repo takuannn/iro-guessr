@@ -251,16 +251,134 @@
     return "red";
   }
 
+  const PAINTING_HUE_FAMILIES = [
+    "purple",
+    "cyan",
+    "green",
+    "blue",
+    "red",
+    "yellow",
+    "orange",
+  ];
+
+  function getPaintingHueCounts() {
+    const counts = {};
+    for (const hue of PAINTING_HUE_FAMILIES) {
+      counts[hue] = PAINTINGS.filter(
+        (p) => Array.isArray(p.hues) && p.hues.includes(hue)
+      ).length;
+    }
+    return counts;
+  }
+
+  function pickWeightedHue(weightMap, counts, excluded) {
+    const entries = Object.entries(weightMap).filter(
+      ([hue, w]) => w > 0 && (counts[hue] || 0) > 0 && !excluded.has(hue)
+    );
+    if (entries.length === 0) {
+      const remaining = PAINTING_HUE_FAMILIES.filter(
+        (hue) => (counts[hue] || 0) > 0 && !excluded.has(hue)
+      );
+      if (remaining.length === 0) return null;
+      return remaining[Math.floor(Math.random() * remaining.length)];
+    }
+    let total = 0;
+    for (const [, w] of entries) total += w;
+    let r = Math.random() * total;
+    for (const [hue, w] of entries) {
+      r -= w;
+      if (r <= 0) return hue;
+    }
+    return entries[entries.length - 1][0];
+  }
+
+  function pickPaintingHueSlots(counts = getPaintingHueCounts()) {
+    const chosen = new Set();
+
+    // Slot 1: Cool / Nature (blue / green / cyan)
+    const slot1 = pickWeightedHue(
+      { blue: 0.38, green: 0.42, cyan: 0.2 },
+      counts,
+      chosen
+    );
+    if (slot1) chosen.add(slot1);
+
+    // Slot 2: Vivid / Accent (red / capped purple / remaining cool)
+    const purpleWeight =
+      counts.purple >= 3 ? 0.2 : Math.min(0.2, counts.purple * 0.04);
+    const slot2 = pickWeightedHue(
+      {
+        red: 0.48,
+        purple: purpleWeight,
+        green: 0.14,
+        blue: 0.12,
+        cyan: 0.06,
+      },
+      counts,
+      chosen
+    );
+    if (slot2) chosen.add(slot2);
+
+    // Slot 3: Warm / All-round (yellow / orange / remaining chromatic)
+    const slot3 = pickWeightedHue(
+      {
+        yellow: 0.36,
+        orange: 0.36,
+        red: 0.1,
+        blue: 0.07,
+        green: 0.06,
+        cyan: 0.05,
+      },
+      counts,
+      chosen
+    );
+    if (slot3) chosen.add(slot3);
+
+    return Array.from(chosen);
+  }
+
+  function createPaintingDeck() {
+    const totalRounds = GENRE_CONFIG.paintings.totalRounds;
+    const counts = getPaintingHueCounts();
+    const slots = pickPaintingHueSlots(counts);
+    slots.sort((a, b) => (counts[a] || 999) - (counts[b] || 999));
+
+    const usedIds = new Set();
+    const chosenDeck = [];
+
+    for (const preferredHue of slots) {
+      let candidates = PAINTINGS.filter(
+        (p) =>
+          !usedIds.has(p.id) &&
+          Array.isArray(p.hues) &&
+          p.hues.includes(preferredHue)
+      );
+      if (candidates.length === 0) {
+        candidates = PAINTINGS.filter((p) => !usedIds.has(p.id));
+      }
+      const chosenPainting =
+        candidates[Math.floor(Math.random() * candidates.length)];
+      usedIds.add(chosenPainting.id);
+      chosenDeck.push({ item: chosenPainting, preferredHue });
+    }
+
+    const deck = shuffleArray(chosenDeck).slice(0, totalRounds);
+    const remaining = shuffleArray(
+      PAINTINGS.filter((p) => !usedIds.has(p.id))
+    ).map((painting) => ({ item: painting, preferredHue: null }));
+    return {
+      deck,
+      shuffledPool: [...deck, ...remaining],
+    };
+  }
+
   function buildDeck() {
     const genreCfg = getGenreConfig();
 
     if (state.genre === "paintings") {
-      const shuffled = shuffleArray(PAINTINGS).map((painting) => ({
-        item: painting,
-        preferredHue: null,
-      }));
-      state.deck = shuffled.slice(0, genreCfg.totalRounds);
-      state.shuffledPool = shuffled;
+      const { deck, shuffledPool } = createPaintingDeck();
+      state.deck = deck;
+      state.shuffledPool = shuffledPool;
       state.nextFallbackIndex = genreCfg.totalRounds;
       return;
     }
@@ -604,7 +722,7 @@
     return pin;
   }
 
-  function renderPaintingImageAndPin(img, painting) {
+  function renderPaintingImageAndPin(img, painting, preferredHue) {
     const ratio = Math.min(
       CANVAS_WIDTH / img.naturalWidth,
       CANVAS_HEIGHT / img.naturalHeight
@@ -624,7 +742,8 @@
       CANVAS_WIDTH,
       CANVAS_HEIGHT,
       { drawX, drawY, drawW, drawH },
-      painting
+      painting,
+      preferredHue
     );
     if (!pin) return null;
 
@@ -823,7 +942,7 @@
         if (state.genre === "paintings") {
           const img = await loadPaintingImage(item);
           if (loadToken !== state.roundLoadToken) return;
-          pin = renderPaintingImageAndPin(img, item);
+          pin = renderPaintingImageAndPin(img, item, entry.preferredHue);
         } else {
           const img = await loadFlagSvgImage(item.code);
           if (loadToken !== state.roundLoadToken) return;
@@ -1375,11 +1494,13 @@
   btnHome.addEventListener("click", goToHome);
   btnPlayHome.addEventListener("click", goToHome);
 
-  // Export OKLab scoring & palette utilities for automated tests
+  // Export OKLab scoring, palette & painting deck utilities for automated tests
   window.FlagColorGame = window.FlagColorGame || {};
   window.FlagColorGame.rgbToOklab = rgbToOklab;
   window.FlagColorGame.calculateOklabScore = calculateOklabScore;
   window.FlagColorGame.generateEasyPalette = generateEasyPalette;
+  window.FlagColorGame.pickPaintingHueSlots = pickPaintingHueSlots;
+  window.FlagColorGame.createPaintingDeck = createPaintingDeck;
 
   // Initialize UI with stored color model
   applyColorModelUI();
