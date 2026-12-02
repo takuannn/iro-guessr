@@ -4,7 +4,7 @@
   const GENRE_CONFIG = {
     flags: {
       id: "flags",
-      label: "国旗モード",
+      label: "国旗",
       shortLabel: "国旗",
       totalRounds: 5,
       roundSeconds: 30,
@@ -14,13 +14,13 @@
     },
     paintings: {
       id: "paintings",
-      label: "名画モード",
+      label: "名画",
       shortLabel: "名画",
-      totalRounds: 3,
-      roundSeconds: 60,
-      warnSeconds: 15,
+      totalRounds: 5,
+      roundSeconds: 30,
+      warnSeconds: 10,
       dangerSeconds: 5,
-      maxScore: 15000,
+      maxScore: 25000,
     },
   };
 
@@ -296,44 +296,41 @@
   function pickPaintingHueSlots(counts = getPaintingHueCounts()) {
     const chosen = new Set();
 
-    // Slot 1: Cool / Nature (blue / green / cyan)
-    const slot1 = pickWeightedHue(
-      { blue: 0.38, green: 0.42, cyan: 0.2 },
-      counts,
-      chosen
-    );
+    // Slot 1: Cool (blue / cyan)
+    const slot1 = pickWeightedHue({ blue: 0.72, cyan: 0.28 }, counts, chosen);
     if (slot1) chosen.add(slot1);
 
-    // Slot 2: Vivid / Accent (red / capped purple / remaining cool)
-    const purpleWeight =
-      counts.purple >= 3 ? 0.2 : Math.min(0.2, counts.purple * 0.04);
-    const slot2 = pickWeightedHue(
-      {
-        red: 0.48,
-        purple: purpleWeight,
-        green: 0.14,
-        blue: 0.12,
-        cyan: 0.06,
-      },
-      counts,
-      chosen
-    );
+    // Slot 2: Nature (green / cyan)
+    const slot2 = pickWeightedHue({ green: 0.78, cyan: 0.22 }, counts, chosen);
     if (slot2) chosen.add(slot2);
 
-    // Slot 3: Warm / All-round (yellow / orange / remaining chromatic)
+    // Slot 3: Vivid / Accent (red / capped purple)
     const slot3 = pickWeightedHue(
-      {
-        yellow: 0.36,
-        orange: 0.36,
-        red: 0.1,
-        blue: 0.07,
-        green: 0.06,
-        cyan: 0.05,
-      },
+      { red: 0.84, purple: counts.purple >= 3 ? 0.16 : 0 },
       counts,
       chosen
     );
     if (slot3) chosen.add(slot3);
+
+    // Slot 4: Warm (yellow / orange)
+    const slot4 = pickWeightedHue({ yellow: 0.5, orange: 0.5 }, counts, chosen);
+    if (slot4) chosen.add(slot4);
+
+    // Slot 5: Remaining all-round chromatic hue
+    const slot5 = pickWeightedHue(
+      {
+        orange: 0.24,
+        yellow: 0.24,
+        red: 0.14,
+        blue: 0.12,
+        green: 0.12,
+        cyan: 0.1,
+        purple: counts.purple >= 3 ? 0.04 : 0,
+      },
+      counts,
+      chosen
+    );
+    if (slot5) chosen.add(slot5);
 
     return Array.from(chosen);
   }

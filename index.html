@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>色GUESSR | RGB Fader Challenge</title>
-  <link rel="stylesheet" href="style.css?v=24" />
+  <link rel="stylesheet" href="style.css?v=25" />
 </head>
 <body>
   <div class="app-shell">
@@ -36,43 +36,40 @@
         <h1 class="title-heading">色GUESSR</h1>
         <p class="title-desc">
           グレースケール化された画像のピン位置に隠された「元の色」を推測しよう。<br />
-          国旗（全5問・30秒）または名画（全3問・60秒）からジャンルを選んで挑戦できます。
+          国旗または名画（全5問・30秒）からジャンルを選んで挑戦できます。
         </p>
 
         <div class="mode-grid">
           <button type="button" class="mode-card" data-mode="easy">
             <div class="mode-header">
               <span class="mode-name">イージーモード</span>
-              <span class="mode-tag">16色パレット</span>
             </div>
             <p class="mode-body">
-              レバーを使わず、用意された16色のカラーパレットから正解の色を選ぶ入門モードです。
+              16色パレットから正解の色を選ぶ入門モード。
             </p>
           </button>
 
           <button type="button" class="mode-card" data-mode="normal">
             <div class="mode-header">
               <span class="mode-name">ノーマルモード</span>
-              <span class="mode-tag">プレビューあり</span>
             </div>
             <p class="mode-body">
-              <span id="title-desc-model">RGB</span>レバーを動かしながら現在の合成色をリアルタイムで確認して色を合わせます。
+              <span id="title-desc-model">RGB</span>レバーと色プレビューで推測する標準モード。
             </p>
           </button>
 
           <button type="button" class="mode-card" data-mode="hard">
             <div class="mode-header">
               <span class="mode-name">ハードモード</span>
-              <span class="mode-tag">プレビューなし</span>
             </div>
             <p class="mode-body">
-              プレビューを非表示。レバーの位置と頭の中の<span id="hard-desc-model">RGB</span>感覚だけで挑む上級モードです。
+              プレビューなし。<span id="hard-desc-model">RGB</span>レバーのみで挑む上級モード。
             </p>
           </button>
         </div>
 
         <div class="rules-summary">
-          <span>ジャンル: 国旗（5問/30秒）· 名画（3問/60秒）</span>
+          <span>ジャンル: 国旗 · 名画（全5問/30秒）</span>
           <span>レバー操作: 下 0 〜 上 255（推測中は数値非表示）</span>
           <span id="rules-model-text">カラーモデル: RGB</span>
           <span>採点: 完全一致 5,000 点</span>
@@ -84,7 +81,7 @@
     <section id="screen-genre" class="screen screen-genre hidden">
       <div class="title-card genre-shell-card">
         <div class="genre-top-bar">
-          <button id="btn-genre-back" type="button" class="btn-back">← モード選択に戻る</button>
+          <button id="btn-genre-back" type="button" class="btn-back">タイトルに戻る</button>
           <span id="genre-mode-badge" class="hud-pill">ノーマルモード · RGB</span>
         </div>
 
@@ -96,11 +93,11 @@
         <div class="genre-grid">
           <button type="button" class="genre-card" data-genre="flags">
             <div class="genre-card-head">
-              <span class="genre-name">国旗モード</span>
+              <span class="genre-name">国旗</span>
               <span class="mode-tag">全5問 ／ 制限時間 30秒</span>
             </div>
             <p class="genre-overview">
-              世界各国の国旗から特徴的な1色を推測するスタンダードモード。
+              世界各国の国旗から特徴的な1色を推測します。
             </p>
             <div class="genre-meta">
               <div class="genre-meta-row">
@@ -116,16 +113,16 @@
 
           <button type="button" class="genre-card" data-genre="paintings">
             <div class="genre-card-head">
-              <span class="genre-name">名画モード</span>
-              <span class="mode-tag">全3問 ／ 制限時間 60秒</span>
+              <span class="genre-name">名画</span>
+              <span class="mode-tag">全5問 ／ 制限時間 30秒</span>
             </div>
             <p class="genre-overview">
-              世界中の歴史的名画から、印象的な筆致の色をじっくり推理するアートモード。
+              歴史的名画から印象的な筆致の色を推測します。
             </p>
             <div class="genre-meta">
               <div class="genre-meta-row">
                 <span class="genre-meta-label">ルール</span>
-                <span class="genre-meta-val">全3問 ／ 制限時間 60秒（最大 15,000 点）</span>
+                <span class="genre-meta-val">全5問 ／ 制限時間 30秒（最大 25,000 点）</span>
               </div>
               <div class="genre-meta-row">
                 <span class="genre-meta-label">参考元</span>
@@ -360,8 +357,8 @@
     </section>
   </div>
 
-  <script src="flags.js?v=24"></script>
-  <script src="paintings.js?v=24"></script>
-  <script src="app.js?v=24"></script>
+  <script src="flags.js?v=25"></script>
+  <script src="paintings.js?v=25"></script>
+  <script src="app.js?v=25"></script>
 </body>
 </html>
