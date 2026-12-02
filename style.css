@@ -224,16 +224,6 @@ body {
   font-weight: 700;
 }
 
-.mode-tag {
-  font-size: 0.72rem;
-  color: var(--text-secondary);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  padding: 3px 9px;
-  border-radius: 999px;
-  white-space: nowrap;
-}
-
 .mode-body {
   margin: 0;
   font-size: 0.86rem;
