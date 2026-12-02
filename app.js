@@ -293,31 +293,39 @@
     return entries[entries.length - 1][0];
   }
 
+  function isHueCapped(hue, counts, usedHueCounts) {
+    const available = counts[hue] || 0;
+    const cap = Math.min(available, hue === "purple" ? 2 : 3);
+    return (usedHueCounts[hue] || 0) >= cap;
+  }
+
   function pickPaintingHueSlots(counts = getPaintingHueCounts()) {
-    const chosen = new Set();
+    const slots = [];
+    const usedHueCounts = {};
+    const addDraws = (weightMap, drawCount) => {
+      for (let i = 0; i < drawCount; i++) {
+        const blocked = new Set(
+          PAINTING_HUE_FAMILIES.filter((h) =>
+            isHueCapped(h, counts, usedHueCounts)
+          )
+        );
+        const picked = pickWeightedHue(weightMap, counts, blocked);
+        if (picked) {
+          slots.push(picked);
+          usedHueCounts[picked] = (usedHueCounts[picked] || 0) + 1;
+        }
+      }
+    };
 
-    // Slot 1: Cool (blue / cyan)
-    const slot1 = pickWeightedHue({ blue: 0.72, cyan: 0.28 }, counts, chosen);
-    if (slot1) chosen.add(slot1);
-
-    // Slot 2: Nature (green / cyan)
-    const slot2 = pickWeightedHue({ green: 0.78, cyan: 0.22 }, counts, chosen);
-    if (slot2) chosen.add(slot2);
-
-    // Slot 3: Vivid / Accent (red / capped purple)
-    const slot3 = pickWeightedHue(
+    // Each of the 5 groups selects 2 candidates -> 10-slot pool, then 5 picked randomly
+    addDraws({ blue: 0.72, cyan: 0.28 }, 2);
+    addDraws({ green: 0.78, cyan: 0.22 }, 2);
+    addDraws(
       { red: 0.84, purple: counts.purple >= 3 ? 0.16 : 0 },
-      counts,
-      chosen
+      2
     );
-    if (slot3) chosen.add(slot3);
-
-    // Slot 4: Warm (yellow / orange)
-    const slot4 = pickWeightedHue({ yellow: 0.5, orange: 0.5 }, counts, chosen);
-    if (slot4) chosen.add(slot4);
-
-    // Slot 5: Remaining all-round chromatic hue
-    const slot5 = pickWeightedHue(
+    addDraws({ yellow: 0.5, orange: 0.5 }, 2);
+    addDraws(
       {
         orange: 0.24,
         yellow: 0.24,
@@ -327,12 +335,10 @@
         cyan: 0.1,
         purple: counts.purple >= 3 ? 0.04 : 0,
       },
-      counts,
-      chosen
+      2
     );
-    if (slot5) chosen.add(slot5);
 
-    return Array.from(chosen);
+    return slots;
   }
 
   function createPaintingDeck() {
@@ -342,7 +348,7 @@
     slots.sort((a, b) => (counts[a] || 999) - (counts[b] || 999));
 
     const usedIds = new Set();
-    const chosenDeck = [];
+    const candidatePool = [];
 
     for (const preferredHue of slots) {
       let candidates = PAINTINGS.filter(
@@ -357,36 +363,40 @@
       const chosenPainting =
         candidates[Math.floor(Math.random() * candidates.length)];
       usedIds.add(chosenPainting.id);
-      chosenDeck.push({ item: chosenPainting, preferredHue });
+      candidatePool.push({ item: chosenPainting, preferredHue });
     }
 
-    const deck = shuffleArray(chosenDeck).slice(0, totalRounds);
+    const shuffledCandidates = shuffleArray(candidatePool);
+    const deck = shuffledCandidates.slice(0, totalRounds);
+    const reserveCandidates = shuffledCandidates.slice(totalRounds);
     const remaining = shuffleArray(
       PAINTINGS.filter((p) => !usedIds.has(p.id))
     ).map((painting) => ({ item: painting, preferredHue: null }));
     return {
       deck,
-      shuffledPool: [...deck, ...remaining],
+      shuffledPool: [...deck, ...reserveCandidates, ...remaining],
     };
   }
 
-  function buildDeck() {
-    const genreCfg = getGenreConfig();
-
-    if (state.genre === "paintings") {
-      const { deck, shuffledPool } = createPaintingDeck();
-      state.deck = deck;
-      state.shuffledPool = shuffledPool;
-      state.nextFallbackIndex = genreCfg.totalRounds;
-      return;
-    }
-
+  function createFlagDeck() {
+    const totalRounds = GENRE_CONFIG.flags.totalRounds;
     const rarityOrder = ["orange", "cyan", "yellow", "green", "blue", "red"];
-    const slots = ["red", "blue", "green", "yellow", pickBonusHue()];
+    const slots = [
+      "red",
+      "red",
+      "blue",
+      "blue",
+      "green",
+      "green",
+      "yellow",
+      "yellow",
+      pickBonusHue(),
+      pickBonusHue(),
+    ];
     slots.sort((a, b) => rarityOrder.indexOf(a) - rarityOrder.indexOf(b));
 
     const usedCodes = new Set();
-    const chosenDeck = [];
+    const candidatePool = [];
 
     for (const preferredHue of slots) {
       let candidates = FLAGS.filter(
@@ -398,14 +408,28 @@
       const chosenFlag =
         candidates[Math.floor(Math.random() * candidates.length)];
       usedCodes.add(chosenFlag.code);
-      chosenDeck.push({ item: chosenFlag, preferredHue });
+      candidatePool.push({ item: chosenFlag, preferredHue });
     }
 
-    state.deck = shuffleArray(chosenDeck);
+    const shuffledCandidates = shuffleArray(candidatePool);
+    const deck = shuffledCandidates.slice(0, totalRounds);
+    const reserveCandidates = shuffledCandidates.slice(totalRounds);
     const remaining = shuffleArray(
       FLAGS.filter((f) => !usedCodes.has(f.code))
     ).map((flag) => ({ item: flag, preferredHue: null }));
-    state.shuffledPool = [...state.deck, ...remaining];
+    return {
+      deck,
+      shuffledPool: [...deck, ...reserveCandidates, ...remaining],
+    };
+  }
+
+  function buildDeck() {
+    const genreCfg = getGenreConfig();
+
+    const { deck, shuffledPool } =
+      state.genre === "paintings" ? createPaintingDeck() : createFlagDeck();
+    state.deck = deck;
+    state.shuffledPool = shuffledPool;
     state.nextFallbackIndex = genreCfg.totalRounds;
   }
 
@@ -523,6 +547,31 @@
     ];
   }
 
+  function sampleFromIntervals(intervals, fallback) {
+    const valid = intervals.filter(([lo, hi]) => lo <= hi);
+    if (valid.length === 0) return fallback;
+    const [lo, hi] = valid[Math.floor(Math.random() * valid.length)];
+    return lo + Math.random() * (hi - lo);
+  }
+
+  function perturbOddOklch(Lt, Ct) {
+    const L = sampleFromIntervals(
+      [
+        [Math.max(0.18, Lt - 0.16), Lt - 0.06],
+        [Lt + 0.06, Math.min(0.9, Lt + 0.16)],
+      ],
+      Math.min(0.9, Math.max(0.18, Lt))
+    );
+    const C = sampleFromIntervals(
+      [
+        [Math.max(0.045, Ct * 0.55), Ct * 0.82],
+        [Ct * 1.18, Math.min(0.3, Ct * 1.5)],
+      ],
+      Math.max(0.045, Ct)
+    );
+    return { L, C };
+  }
+
   function generateEasyPalette(targetRgb) {
     const tLab = rgbToOklab(targetRgb.r, targetRgb.g, targetRgb.b);
     const Lt = tLab.L;
@@ -532,7 +581,8 @@
     const palette = [{ r: targetRgb.r, g: targetRgb.g, b: targetRgb.b }];
     for (let k = 1; k < 16; k++) {
       const Hk = Ht + k * (Math.PI / 8);
-      const [r, g, b] = oklchToSrgbSafe(Lt, Ct, Hk);
+      const { L, C } = k % 2 === 1 ? perturbOddOklch(Lt, Ct) : { L: Lt, C: Ct };
+      const [r, g, b] = oklchToSrgbSafe(L, C, Hk);
       palette.push({ r, g, b });
     }
 
@@ -1379,6 +1429,7 @@
   window.FlagColorGame.generateEasyPalette = generateEasyPalette;
   window.FlagColorGame.pickPaintingHueSlots = pickPaintingHueSlots;
   window.FlagColorGame.createPaintingDeck = createPaintingDeck;
+  window.FlagColorGame.createFlagDeck = createFlagDeck;
 
   // Initialize UI with stored color model
   applyColorModelUI();
