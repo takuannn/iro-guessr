@@ -7,7 +7,7 @@
     { code: "it", name: "イタリア", hues: ["green", "red"] },
     { code: "de", name: "ドイツ", hues: ["red", "yellow"] },
     { code: "se", name: "スウェーデン", hues: ["blue", "yellow"] },
-    { code: "br", name: "ブラジル", hues: ["green", "yellow", "blue"] },
+    { code: "br", name: "ブラジル", hues: ["green", "blue"] },
     { code: "ua", name: "ウクライナ", hues: ["blue", "yellow"] },
     { code: "be", name: "ベルギー", hues: ["yellow", "red"] },
     { code: "ie", name: "アイルランド", hues: ["green", "orange"] },
@@ -22,15 +22,15 @@
     { code: "pl", name: "ポーランド", hues: ["red"] },
     { code: "at", name: "オーストリア", hues: ["red"] },
     { code: "hu", name: "ハンガリー", hues: ["red", "green"] },
-    { code: "ro", name: "ルーマニア", hues: ["blue", "yellow", "red"] },
-    { code: "co", name: "コロンビア", hues: ["yellow", "blue", "red"] },
+    { code: "ro", name: "ルーマニア", hues: ["blue", "red"] },
+    { code: "co", name: "コロンビア", hues: ["blue", "red"] },
     { code: "ar", name: "アルゼンチン", hues: ["blue"] },
-    { code: "vn", name: "ベトナム", hues: ["red", "yellow"] },
+    { code: "vn", name: "ベトナム", hues: ["red"] },
     { code: "bd", name: "バングラデシュ", hues: ["green", "red"] },
     { code: "kr", name: "韓国", hues: ["red", "blue"] },
     { code: "cn", name: "中国", hues: ["red"] },
     { code: "tw", name: "台湾", hues: ["blue", "red"] },
-    { code: "th", name: "タイ", hues: ["red", "blue"] },
+    { code: "th", name: "タイ", hues: ["red"] },
     { code: "id", name: "インドネシア", hues: ["red"] },
     { code: "ph", name: "フィリピン", hues: ["blue", "red"] },
     { code: "my", name: "マレーシア", hues: ["blue", "red"] },
@@ -38,7 +38,7 @@
     { code: "pk", name: "パキスタン", hues: ["green"] },
     { code: "lk", name: "スリランカ", hues: ["cyan", "orange", "red"] },
     { code: "mn", name: "モンゴル", hues: ["red", "blue"] },
-    { code: "kz", name: "カザフスタン", hues: ["cyan", "yellow"] },
+    { code: "kz", name: "カザフスタン", hues: ["cyan"] },
     { code: "tr", name: "トルコ", hues: ["red"] },
     { code: "sa", name: "サウジアラビア", hues: ["green"] },
     { code: "ae", name: "アラブ首長国連邦", hues: ["red", "green"] },
@@ -54,7 +54,7 @@
     { code: "tn", name: "チュニジア", hues: ["red"] },
     { code: "et", name: "エチオピア", hues: ["green", "yellow", "red"] },
     { code: "cm", name: "カメルーン", hues: ["cyan", "red", "yellow"] },
-    { code: "sn", name: "セネガル", hues: ["green", "yellow", "red"] },
+    { code: "sn", name: "セネガル", hues: ["green", "red"] },
     { code: "gb", name: "イギリス", hues: ["blue", "red"] },
     { code: "pt", name: "ポルトガル", hues: ["green", "red"] },
     { code: "cz", name: "チェコ", hues: ["blue", "red"] },
@@ -73,8 +73,8 @@
     { code: "pe", name: "ペルー", hues: ["red"] },
     { code: "ve", name: "ベネズエラ", hues: ["yellow", "blue", "red"] },
     { code: "uy", name: "ウルグアイ", hues: ["blue"] },
-    { code: "ec", name: "エクアドル", hues: ["yellow", "blue", "red"] },
-    { code: "bo", name: "ボリビア", hues: ["red", "yellow", "green"] },
+    { code: "ec", name: "エクアドル", hues: ["blue", "red"] },
+    { code: "bo", name: "ボリビア", hues: ["red", "green"] },
     { code: "cu", name: "キューバ", hues: ["blue", "red"] },
     { code: "jm", name: "ジャマイカ", hues: ["yellow", "green"] },
     { code: "au", name: "オーストラリア", hues: ["blue", "red"] },
@@ -153,12 +153,40 @@
     return promise;
   }
 
+  function rgbToOklab(r, g, b) {
+    const toLinear = (c) => {
+      const v = c / 255;
+      return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    };
+    const lr = toLinear(r);
+    const lg = toLinear(g);
+    const lb = toLinear(b);
+
+    const l = Math.cbrt(
+      0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb
+    );
+    const m = Math.cbrt(
+      0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb
+    );
+    const s = Math.cbrt(
+      0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb
+    );
+
+    return {
+      L: 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+      a: 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+      b: 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+    };
+  }
+
+  function isValidTargetColor(r, g, b) {
+    const lab = rgbToOklab(r, g, b);
+    const C = Math.hypot(lab.a, lab.b);
+    return C >= 0.065 && lab.L >= 0.22 && lab.L <= 0.90;
+  }
+
   function isValidPinColor(r, g, b) {
-    const chroma = Math.max(r, g, b) - Math.min(r, g, b);
-    if (chroma < 30) return false;
-    if (r >= 220 && g >= 220 && b >= 220) return false;
-    if (r <= 35 && g <= 35 && b <= 35) return false;
-    return true;
+    return isValidTargetColor(r, g, b);
   }
 
   function classifyHue(r, g, b) {
@@ -206,7 +234,7 @@
           const b = data[idx + 2];
           const a = data[idx + 3];
 
-          if (a !== 255 || !isValidPinColor(r, g, b)) continue;
+          if (a !== 255 || !isValidTargetColor(r, g, b)) continue;
 
           let uniform = true;
           for (let dy = -radius; dy <= radius; dy += 2) {
@@ -291,6 +319,8 @@
   window.FlagColorGame.FLAGS = FLAGS;
   window.FlagColorGame.getFlagSvgUrls = getFlagSvgUrls;
   window.FlagColorGame.loadFlagSvgImage = loadFlagSvgImage;
+  window.FlagColorGame.rgbToOklab = rgbToOklab;
+  window.FlagColorGame.isValidTargetColor = isValidTargetColor;
   window.FlagColorGame.isValidPinColor = isValidPinColor;
   window.FlagColorGame.classifyHue = classifyHue;
   window.FlagColorGame.findValidPin = findValidPin;

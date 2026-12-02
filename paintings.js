@@ -123,7 +123,6 @@
       "remoteUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/The_Great_Wave_off_Kanagawa.jpg/960px-The_Great_Wave_off_Kanagawa.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
       "hues": [
         "yellow",
-        "orange",
         "blue"
       ],
       "pins": [
@@ -133,9 +132,9 @@
           "hue": "yellow"
         },
         {
-          "x": 0.8817,
-          "y": 0.0797,
-          "hue": "orange"
+          "x": 0.5833,
+          "y": 0.7464,
+          "hue": "blue"
         },
         {
           "x": 0.3617,
@@ -152,8 +151,7 @@
       "remoteUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b4/Last_Supper_by_Leonardo_da_Vinci.jpg/960px-Last_Supper_by_Leonardo_da_Vinci.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
       "hues": [
         "orange",
-        "red",
-        "yellow"
+        "red"
       ],
       "pins": [
         {
@@ -167,9 +165,9 @@
           "hue": "red"
         },
         {
-          "x": 0.605,
-          "y": 0.6396,
-          "hue": "yellow"
+          "x": 0.6967,
+          "y": 0.5075,
+          "hue": "orange"
         }
       ]
     },
@@ -220,8 +218,8 @@
           "hue": "orange"
         },
         {
-          "x": 0.61,
-          "y": 0.4456,
+          "x": 0.6633,
+          "y": 0.4748,
           "hue": "yellow"
         },
         {
@@ -294,7 +292,7 @@
       "hues": [
         "yellow",
         "blue",
-        "orange"
+        "purple"
       ],
       "pins": [
         {
@@ -308,9 +306,9 @@
           "hue": "blue"
         },
         {
-          "x": 0.4426,
-          "y": 0.88,
-          "hue": "orange"
+          "x": 0.2171,
+          "y": 0.4067,
+          "hue": "purple"
         }
       ]
     },
@@ -322,7 +320,6 @@
       "remoteUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Claude_Monet%2C_Impression%2C_soleil_levant.jpg/960px-Claude_Monet%2C_Impression%2C_soleil_levant.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
       "hues": [
         "red",
-        "cyan",
         "orange"
       ],
       "pins": [
@@ -332,13 +329,13 @@
           "hue": "red"
         },
         {
-          "x": 0.2284,
-          "y": 0.2933,
-          "hue": "cyan"
+          "x": 0.583,
+          "y": 0.1311,
+          "hue": "orange"
         },
         {
-          "x": 0.6851,
-          "y": 0.1156,
+          "x": 0.6176,
+          "y": 0.6289,
           "hue": "orange"
         }
       ]
@@ -360,8 +357,8 @@
           "hue": "orange"
         },
         {
-          "x": 0.1788,
-          "y": 0.12,
+          "x": 0.3184,
+          "y": 0.7533,
           "hue": "yellow"
         },
         {
@@ -379,23 +376,23 @@
       "remoteUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/Las_Meninas%2C_by_Diego_Vel%C3%A1zquez%2C_from_Prado_in_Google_Earth.jpg/960px-Las_Meninas%2C_by_Diego_Vel%C3%A1zquez%2C_from_Prado_in_Google_Earth.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
       "hues": [
         "orange",
-        "yellow"
+        "red"
       ],
       "pins": [
         {
-          "x": 0.555,
-          "y": 0.8289,
+          "x": 0.3785,
+          "y": 0.94,
           "hue": "orange"
         },
         {
-          "x": 0.3248,
-          "y": 0.8289,
-          "hue": "yellow"
+          "x": 0.5524,
+          "y": 0.9489,
+          "hue": "orange"
         },
         {
-          "x": 0.11,
-          "y": 0.4289,
-          "hue": "orange"
+          "x": 0.4118,
+          "y": 0.7533,
+          "hue": "red"
         }
       ]
     },
@@ -407,8 +404,7 @@
       "remoteUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/%22The_School_of_Athens%22_by_Raffaello_Sanzio_da_Urbino.jpg/960px-%22The_School_of_Athens%22_by_Raffaello_Sanzio_da_Urbino.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
       "hues": [
         "orange",
-        "yellow",
-        "blue"
+        "yellow"
       ],
       "pins": [
         {
@@ -422,9 +418,9 @@
           "hue": "yellow"
         },
         {
-          "x": 0.5172,
-          "y": 0.1467,
-          "hue": "blue"
+          "x": 0.4155,
+          "y": 0.8867,
+          "hue": "orange"
         }
       ]
     },
@@ -551,8 +547,7 @@
       "remoteUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Van_Eyck_-_Arnolfini_Portrait.jpg/960px-Van_Eyck_-_Arnolfini_Portrait.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
       "hues": [
         "red",
-        "green",
-        "orange"
+        "green"
       ],
       "pins": [
         {
@@ -566,9 +561,9 @@
           "hue": "green"
         },
         {
-          "x": 0.152,
-          "y": 0.3111,
-          "hue": "orange"
+          "x": 0.7416,
+          "y": 0.9044,
+          "hue": "green"
         }
       ]
     },
@@ -595,8 +590,8 @@
           "hue": "yellow"
         },
         {
-          "x": 0.8686,
-          "y": 0.16,
+          "x": 0.0912,
+          "y": 0.2333,
           "hue": "green"
         }
       ]
@@ -653,8 +648,8 @@
           "hue": "orange"
         },
         {
-          "x": 0.1833,
-          "y": 0.6142,
+          "x": 0.53,
+          "y": 0.2944,
           "hue": "yellow"
         }
       ]
@@ -667,8 +662,7 @@
       "remoteUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/Jacques-Louis_David_-_Napoleon_Crossing_the_Alps_-_Kunsthistorisches_Museum.jpg/960px-Jacques-Louis_David_-_Napoleon_Crossing_the_Alps_-_Kunsthistorisches_Museum.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
       "hues": [
         "red",
-        "orange",
-        "yellow"
+        "orange"
       ],
       "pins": [
         {
@@ -682,9 +676,9 @@
           "hue": "orange"
         },
         {
-          "x": 0.8571,
-          "y": 0.8,
-          "hue": "yellow"
+          "x": 0.3571,
+          "y": 0.2822,
+          "hue": "red"
         }
       ]
     },
@@ -826,8 +820,8 @@
           "hue": "blue"
         },
         {
-          "x": 0.13,
-          "y": 0.8188,
+          "x": 0.73,
+          "y": 0.9172,
           "hue": "yellow"
         }
       ]
@@ -868,15 +862,15 @@
       "localUrl": "assets/paintings/the-swing.jpg",
       "remoteUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Fragonard%2C_The_Swing.jpg/960px-Fragonard%2C_The_Swing.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
       "hues": [
-        "green",
+        "yellow",
         "red",
         "orange"
       ],
       "pins": [
         {
-          "x": 0.3148,
-          "y": 0.4111,
-          "hue": "green"
+          "x": 0.8969,
+          "y": 0.9044,
+          "hue": "yellow"
         },
         {
           "x": 0.6156,
@@ -908,8 +902,8 @@
           "hue": "cyan"
         },
         {
-          "x": 0.1149,
-          "y": 0.2489,
+          "x": 0.2098,
+          "y": 0.1844,
           "hue": "green"
         },
         {
@@ -937,8 +931,8 @@
           "hue": "purple"
         },
         {
-          "x": 0.8467,
-          "y": 0.0798,
+          "x": 0.9233,
+          "y": 0.0775,
           "hue": "cyan"
         },
         {
@@ -956,8 +950,7 @@
       "remoteUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Alfons_Mucha_-_1898_-_Dance.jpg/960px-Alfons_Mucha_-_1898_-_Dance.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
       "hues": [
         "red",
-        "orange",
-        "yellow"
+        "orange"
       ],
       "pins": [
         {
@@ -971,9 +964,9 @@
           "hue": "orange"
         },
         {
-          "x": 0.2094,
-          "y": 0.4889,
-          "hue": "yellow"
+          "x": 0.3249,
+          "y": 0.5578,
+          "hue": "red"
         }
       ]
     },
@@ -984,15 +977,14 @@
       "localUrl": "assets/paintings/water-lily-pond-1899.jpg",
       "remoteUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Claude_Monet%2C_The_Water-Lily_Pond_%28National_Gallery%2C_London%29.jpg/960px-Claude_Monet%2C_The_Water-Lily_Pond_%28National_Gallery%2C_London%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
       "hues": [
-        "cyan",
         "green",
         "yellow"
       ],
       "pins": [
         {
-          "x": 0.4267,
-          "y": 0.1467,
-          "hue": "cyan"
+          "x": 0.9116,
+          "y": 0.4067,
+          "hue": "green"
         },
         {
           "x": 0.1681,
@@ -1013,15 +1005,14 @@
       "localUrl": "assets/paintings/poppy-field.jpg",
       "remoteUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/Claude_Monet_-_Poppy_Field_-_Google_Art_Project.jpg/960px-Claude_Monet_-_Poppy_Field_-_Google_Art_Project.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
       "hues": [
-        "cyan",
         "orange",
         "yellow"
       ],
       "pins": [
         {
-          "x": 0.478,
-          "y": 0.0933,
-          "hue": "cyan"
+          "x": 0.6,
+          "y": 0.94,
+          "hue": "orange"
         },
         {
           "x": 0.1119,
@@ -1106,8 +1097,8 @@
       ],
       "pins": [
         {
-          "x": 0.8021,
-          "y": 0.2133,
+          "x": 0.9278,
+          "y": 0.4778,
           "hue": "cyan"
         },
         {
@@ -1129,25 +1120,18 @@
       "localUrl": "assets/paintings/almond-blossom.jpg",
       "remoteUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Vincent_van_Gogh_-_Almond_blossom_-_Google_Art_Project.jpg/960px-Vincent_van_Gogh_-_Almond_blossom_-_Google_Art_Project.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
       "hues": [
-        "cyan",
-        "yellow",
-        "green"
+        "yellow"
       ],
       "pins": [
-        {
-          "x": 0.8842,
-          "y": 0.1067,
-          "hue": "cyan"
-        },
         {
           "x": 0.1895,
           "y": 0.8133,
           "hue": "yellow"
         },
         {
-          "x": 0.8526,
-          "y": 0.4267,
-          "hue": "green"
+          "x": 0.5982,
+          "y": 0.2733,
+          "hue": "yellow"
         }
       ]
     },
@@ -1186,15 +1170,14 @@
       "localUrl": "assets/paintings/woman-with-parasol.jpg",
       "remoteUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Claude_Monet_-_Woman_with_a_Parasol_-_Madame_Monet_and_Her_Son_-_Google_Art_Project.jpg/960px-Claude_Monet_-_Woman_with_a_Parasol_-_Madame_Monet_and_Her_Son_-_Google_Art_Project.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
       "hues": [
-        "cyan",
         "green",
         "blue"
       ],
       "pins": [
         {
-          "x": 0.3785,
-          "y": 0.5044,
-          "hue": "cyan"
+          "x": 0.8343,
+          "y": 0.0778,
+          "hue": "blue"
         },
         {
           "x": 0.9088,
@@ -1246,7 +1229,7 @@
       "hues": [
         "cyan",
         "green",
-        "blue"
+        "yellow"
       ],
       "pins": [
         {
@@ -1255,14 +1238,14 @@
           "hue": "cyan"
         },
         {
-          "x": 0.935,
-          "y": 0.476,
+          "x": 0.0567,
+          "y": 0.7216,
           "hue": "green"
         },
         {
-          "x": 0.695,
-          "y": 0.1168,
-          "hue": "blue"
+          "x": 0.0767,
+          "y": 0.9371,
+          "hue": "yellow"
         }
       ]
     },
@@ -1360,15 +1343,15 @@
       "localUrl": "assets/paintings/composition-viii.jpg",
       "remoteUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/Kandinsky_-_Composition_8%2C_July_1923.jpg/960px-Kandinsky_-_Composition_8%2C_July_1923.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
       "hues": [
-        "cyan",
+        "yellow",
         "green",
         "red"
       ],
       "pins": [
         {
-          "x": 0.8083,
-          "y": 0.4233,
-          "hue": "cyan"
+          "x": 0.63,
+          "y": 0.1419,
+          "hue": "yellow"
         },
         {
           "x": 0.2783,
@@ -1418,20 +1401,20 @@
       "localUrl": "assets/paintings/sudden-shower-ohashi.jpg",
       "remoteUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/72/Hiroshige%2C_Sudden_shower_over_Shin-%C5%8Chashi_bridge_and_Atake%2C_1857.jpg/960px-Hiroshige%2C_Sudden_shower_over_Shin-%C5%8Chashi_bridge_and_Atake%2C_1857.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
       "hues": [
-        "cyan",
         "blue",
+        "orange",
         "red"
       ],
       "pins": [
         {
-          "x": 0.8889,
-          "y": 0.32,
-          "hue": "cyan"
+          "x": 0.7508,
+          "y": 0.9222,
+          "hue": "blue"
         },
         {
-          "x": 0.202,
-          "y": 0.1733,
-          "hue": "blue"
+          "x": 0.7643,
+          "y": 0.14,
+          "hue": "orange"
         },
         {
           "x": 0.9091,
@@ -1516,7 +1499,7 @@
   }
 
   function findPaintingPin(imageData, w, h, drawRect, painting, preferredHue = null) {
-    const { isValidPinColor, classifyHue } = window.FlagColorGame;
+    const { isValidTargetColor, rgbToOklab, classifyHue } = window.FlagColorGame;
     const { drawX, drawY, drawW, drawH } = drawRect;
 
     const rawPins = (painting.pins || []).slice();
@@ -1543,7 +1526,7 @@
         Math.max(0, Math.round(drawY + pin.y * drawH))
       );
       const avgRgb = getAverageRgb(imageData, w, h, px, py, 5);
-      if (isValidPinColor(avgRgb.r, avgRgb.g, avgRgb.b)) {
+      if (isValidTargetColor(avgRgb.r, avgRgb.g, avgRgb.b)) {
         const liveHue = classifyHue(avgRgb.r, avgRgb.g, avgRgb.b);
         const result = {
           x: px / w,
@@ -1573,10 +1556,9 @@
     for (let py = drawY + marginY; py <= drawY + drawH - marginY; py += 12) {
       for (let px = drawX + marginX; px <= drawX + drawW - marginX; px += 12) {
         const avgRgb = getAverageRgb(imageData, w, h, px, py, 5);
-        if (!isValidPinColor(avgRgb.r, avgRgb.g, avgRgb.b)) continue;
-        const chroma =
-          Math.max(avgRgb.r, avgRgb.g, avgRgb.b) -
-          Math.min(avgRgb.r, avgRgb.g, avgRgb.b);
+        if (!isValidTargetColor(avgRgb.r, avgRgb.g, avgRgb.b)) continue;
+        const lab = rgbToOklab(avgRgb.r, avgRgb.g, avgRgb.b);
+        const chroma = Math.hypot(lab.a, lab.b);
         if (!best || chroma > best.chroma) {
           best = {
             x: px / w,
